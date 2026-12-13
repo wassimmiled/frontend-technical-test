@@ -59,9 +59,25 @@
 .date { font-size: 0.85rem; color: var(--muted); }
 .skeleton { height: 72px; border-radius: 14px; }
 .empty { padding: 2rem 1rem; text-align: center; color: var(--muted); }
+.toolbar { display: flex; gap: 0.25rem; padding: 0.5rem 0.75rem 0; }
+
+.viewBtn {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.viewBtn[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: #fff; }
+
 @media (forced-colors: active) {
-  .item { border: 1px solid CanvasText; }
-  .active { outline: 3px solid Highlight; outline-offset: -3px; }
+  .item,
+  .viewBtn { border: 1px solid CanvasText; }
+  .active,
+  .viewBtn[aria-pressed='true'] { outline: 3px solid Highlight; outline-offset: -3px; }
 }
 
 /* "New conversation" screen. */

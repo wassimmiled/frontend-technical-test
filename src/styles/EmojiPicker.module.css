@@ -1,0 +1,58 @@
+.picker {
+  position: absolute;
+  left: 1rem;
+  bottom: calc(100% + 0.25rem);
+  z-index: 5;
+  width: min(340px, calc(100vw - 2rem));
+  max-height: min(380px, 60dvh);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
+}
+
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; }
+
+.tab,
+.emoji {
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  line-height: 1;
+}
+
+.tab { width: 44px; font-size: 1.2rem; }
+.emoji { font-size: 1.5rem; }
+
+.tab:hover,
+.emoji:hover { background: var(--bg); }
+
+.tab[aria-pressed='true'] {
+  background: var(--bubble-other);
+  box-shadow: inset 0 -3px 0 var(--brand);
+}
+
+/* The grid scrolls (overflow clips): draw the ring inside the button. */
+.emoji:focus-visible { outline-offset: -3px; }
+
+.heading,
+.empty { margin: 0; color: var(--muted); }
+.heading { font-size: 0.8rem; font-weight: 600; }
+.empty { margin: 0.5rem 0; text-align: center; }
+
+.grid {
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 2px;
+}
+
+@media (forced-colors: active) {
+  .picker { border-color: CanvasText; }
+  .tab[aria-pressed='true'] { outline: 3px solid Highlight; outline-offset: -3px; }
+}

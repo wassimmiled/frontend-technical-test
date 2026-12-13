@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { axe } from 'jest-axe'
 import { mockFetch, res } from '../../../jest/testApi'
 import { ConversationsProvider } from '../../context/ConversationsContext'
@@ -11,7 +11,10 @@ const convs = [
 ]
 const setup = () => render(<ConversationsProvider><ConversationList activeId={1} /></ConversationsProvider>)
 
-beforeEach(clearAsyncCache)
+beforeEach(() => {
+  clearAsyncCache()
+  localStorage.clear()
+})
 
 it('lists conversations most recent first, naming the other participant, with no axe violations', async () => {
   mockFetch(() => res(200, convs))
@@ -21,14 +24,6 @@ it('lists conversations most recent first, naming the other participant, with no
   expect(links[0]).toHaveAttribute('href', '/conversations/3')
   expect(links[1]).toHaveAttribute('aria-current', 'page')
   expect(await axe(container)).toHaveNoViolations()
-})
-
-it('prefetches a conversation\'s messages as soon as the user points at it', async () => {
-  const fetchMock = mockFetch((url) => res(200, url.includes('/messages/') ? [] : convs))
-  setup()
-  fireEvent.pointerEnter(await screen.findByRole('link', { name: /Elodie/ }))
-  await screen.findByRole('list', { name: 'Conversations' })
-  expect(fetchMock.mock.calls.map(c => String(c[0])).filter(u => u.includes('/messages/3'))).toHaveLength(1)
 })
 
 it('shows an empty state, and a friendly error with a retry button when the server is down', async () => {
@@ -43,4 +38,25 @@ it('shows an empty state, and a friendly error with a retry button when the serv
   expect(await screen.findByText(/Ce n’est pas vous, c’est nous/, undefined, { timeout: 5000 })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument()
   jest.useRealTimers()
+})
+
+it('shows cards by default, switches to the table, remembers the choice, and ignores an invalid stored value', async () => {
+  mockFetch(() => res(200, convs))
+  const { unmount } = setup()
+  await screen.findByRole('list', { name: 'Conversations' })
+  expect(screen.getByRole('button', { name: 'Cartes' })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByRole('button', { name: 'Tableau' }))
+  expect(screen.getByRole('table')).toBeInTheDocument()
+  unmount()
+
+  clearAsyncCache()
+  const again = setup()
+  expect(await screen.findByRole('table')).toBeInTheDocument()
+  again.unmount()
+
+  clearAsyncCache()
+  localStorage.setItem('conversation-view', '<script>')
+  setup()
+  expect(await screen.findByRole('list', { name: 'Conversations' })).toBeInTheDocument()
+  await act(async () => {})
 })

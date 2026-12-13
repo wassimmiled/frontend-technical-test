@@ -1,12 +1,17 @@
 import { Fragment } from 'react'
-import styles from '../styles/Conversation.module.css'
 import type { Pending } from '../hooks/useSendQueue'
+import styles from '../styles/Conversation.module.css'
 import type { Message } from '../types/message'
 import { formatDayLabel, formatTime, isSameDayTs } from '../utils/format'
 
 export const PAGE_SIZE = 100
+const GROUP_WINDOW_S = 300
 
 export type ThreadItem = Message & { pending?: Pending }
+
+// Consecutive messages from one person within 5 minutes read as one block: author and time are shown once.
+const sameBlock = (a?: Message, b?: Message) =>
+  !!a && !!b && a.authorId === b.authorId && b.timestamp - a.timestamp < GROUP_WINDOW_S && isSameDayTs(a.timestamp, b.timestamp)
 
 interface Props {
   items: ThreadItem[]
@@ -29,12 +34,15 @@ export function MessageThread({ items, userId, otherName, hiddenCount, onShowEar
       {items.length === 0 && <li className={styles.day}>Aucun message. Dites bonjour !</li>}
       {items.map((m, i) => {
         const mine = m.authorId === userId
+        const grouped = sameBlock(items[i - 1], m)
+        const endsBlock = !sameBlock(m, items[i + 1])
+        const classes = [styles.row, mine && styles.mine, grouped && styles.grouped, m.pending?.failed && styles.failed]
         return (
           <Fragment key={m.id}>
             {(i === 0 || !isSameDayTs(items[i - 1].timestamp, m.timestamp)) && <li className={styles.day}>{formatDayLabel(m.timestamp)}</li>}
-            <li className={[styles.row, mine && styles.mine, m.pending?.failed && styles.failed].filter(Boolean).join(' ')}>
-              {/* Always in the accessibility tree, so a screen reader hears who wrote each message. */}
-              <span className={mine ? 'sr-only' : styles.author}>{mine ? 'Vous' : otherName}</span>
+            <li className={classes.filter(Boolean).join(' ')}>
+              {/* Always in the accessibility tree; only drawn for the first message of a block from the other person. */}
+              <span className={mine || grouped ? 'sr-only' : styles.author}>{mine ? 'Vous' : otherName}</span>
               <p className={styles.bubble}>{m.body}</p>
               {m.pending?.failed ? (
                 <span className={styles.failedActions} role="alert">
@@ -43,7 +51,7 @@ export function MessageThread({ items, userId, otherName, hiddenCount, onShowEar
                   <button className={styles.linkBtn} onClick={() => onDiscard(m.id)}>Supprimer</button>
                 </span>
               ) : (
-                <span className={styles.meta}>{m.pending ? 'Envoi…' : formatTime(m.timestamp)}</span>
+                <span className={endsBlock ? styles.meta : 'sr-only'}>{m.pending ? 'Envoi…' : formatTime(m.timestamp)}</span>
               )}
             </li>
           </Fragment>

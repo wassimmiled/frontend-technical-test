@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { memo } from 'react'
+import { memo, useEffect, useState } from 'react'
 import type { Conversation } from '../types/conversation'
 import { useConversations } from '../context/ConversationsContext'
 import { prefetchMessages } from '../lib/prefetch'
@@ -7,7 +7,32 @@ import { getInterlocutor } from '../utils/conversation'
 import { formatListDate } from '../utils/format'
 import styles from '../styles/ConversationList.module.css'
 import { Avatar } from './Avatar'
+import { ConversationTable } from './ConversationTable'
 import { ErrorState } from './StateMessage'
+
+type ViewMode = 'cards' | 'table'
+const VIEW_KEY = 'conversation-view'
+
+// Read after mount (not in the initial state) so server and client renders match.
+function useViewMode(): [ViewMode, (v: ViewMode) => void] {
+  const [view, setView] = useState<ViewMode>('cards')
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(VIEW_KEY) === 'table') setView('table')
+    } catch {
+      // storage unavailable: keep the default
+    }
+  }, [])
+  const update = (v: ViewMode) => {
+    setView(v)
+    try {
+      window.localStorage.setItem(VIEW_KEY, v)
+    } catch {
+      // best effort only
+    }
+  }
+  return [view, update]
+}
 
 const Item = memo(function Item({ conv, userId, active }: { conv: Conversation; userId: number; active: boolean }) {
   const other = getInterlocutor(conv, userId)
@@ -33,6 +58,7 @@ const Item = memo(function Item({ conv, userId, active }: { conv: Conversation; 
 
 export function ConversationList({ activeId, asH1 = true }: { activeId?: number | null; asH1?: boolean }) {
   const Title = asH1 ? 'h1' : 'p'
+  const [view, setView] = useViewMode()
   const { conversations, loading, error, reload, userId } = useConversations()
 
   return (
@@ -40,6 +66,10 @@ export function ConversationList({ activeId, asH1 = true }: { activeId?: number 
       <div className={styles.header}>
         <Title className={styles.title}>Messages</Title>
         <Link href="/new" className={`btn ${styles.newLink}`}>Nouveau</Link>
+      </div>
+      <div className={styles.toolbar} role="group" aria-label="Mode d’affichage">
+        <button type="button" className={styles.viewBtn} aria-pressed={view === 'cards'} onClick={() => setView('cards')}>Cartes</button>
+        <button type="button" className={styles.viewBtn} aria-pressed={view === 'table'} onClick={() => setView('table')}>Tableau</button>
       </div>
       {loading ? (
         <ul className={styles.list} aria-busy="true" aria-label="Chargement des conversations">
@@ -49,6 +79,8 @@ export function ConversationList({ activeId, asH1 = true }: { activeId?: number 
         <ErrorState error={error} onRetry={reload} />
       ) : conversations.length === 0 ? (
         <p className={styles.empty}>Aucune conversation pour le moment.</p>
+      ) : view === 'table' ? (
+        <ConversationTable conversations={conversations} userId={userId} activeId={activeId} />
       ) : (
         <ul className={styles.list} aria-label="Conversations">
           {conversations.map(conv => (

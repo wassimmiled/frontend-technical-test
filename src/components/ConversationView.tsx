@@ -1,7 +1,10 @@
 import Head from 'next/head'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useConversations } from '../context/ConversationsContext'
+import { useAnnouncer } from '../hooks/useAnnouncer'
+import { useMessagePolling } from '../hooks/useMessagePolling'
 import { useSendQueue } from '../hooks/useSendQueue'
+import { useTabUnread, useThreadScroll } from '../hooks/useThread'
 import { updateAsyncCache, useAsync } from '../hooks/useAsync'
 import { getMessages } from '../lib/api'
 import { messagesCacheKey } from '../lib/prefetch'
@@ -15,12 +18,14 @@ import { MessageThread, PAGE_SIZE, type ThreadItem } from './MessageThread'
 import { PaneHeader } from './PaneHeader'
 import { ErrorState } from './StateMessage'
 
-// Appends only the messages we don't already have.
+// Appends only the messages we don't already have (the poll and a send can return the same one).
 const merge = (prev: Message[] = [], added: Message[]) => {
   const ids = new Set(prev.map(m => m.id))
   const fresh = added.filter(m => !ids.has(m.id))
   return fresh.length ? [...prev, ...fresh] : prev
 }
+
+const truncate = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text)
 
 export function ConversationView({ conversation }: { conversation: Conversation }) {
   const { userId, touchConversation } = useConversations()
@@ -28,8 +33,11 @@ export function ConversationView({ conversation }: { conversation: Conversation 
   const cacheKey = messagesCacheKey(conversation.id)
   const { data, loading, error, reload, setData } = useAsync(signal => getMessages(conversation.id, signal), [conversation.id], cacheKey)
   const [visible, setVisible] = useState(PAGE_SIZE)
-  const listRef = useRef<HTMLDivElement>(null)
+  const [announcement, announce] = useAnnouncer()
+  const [tabUnread, noteTabUnread] = useTabUnread()
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const dataRef = useRef(data)
+  dataRef.current = data
 
   // Move focus to the conversation when it opens so keyboard / screen-reader users land in it.
   useEffect(() => titleRef.current?.focus(), [])
@@ -44,27 +52,43 @@ export function ConversationView({ conversation }: { conversation: Conversation 
     [cacheKey, setData, touchConversation, conversation.id]
   )
 
-  const queue = useSendQueue({ conversationId: conversation.id, userId, onSent: message => store([message]) })
+  const queue = useSendQueue({
+    conversationId: conversation.id,
+    userId,
+    onSent: message => {
+      store([message])
+      announce('Message envoyé')
+    },
+  })
 
   const messages = useMemo(() => [...(data ?? [])].sort((a, b) => a.timestamp - b.timestamp || a.id - b.id), [data])
-  const count = messages.length + queue.pending.length
+  const thread = useThreadScroll(messages.length + queue.pending.length, loading)
 
-  // Layout effect: the thread is scrolled to the latest message before the first paint, so it never visibly jumps.
-  useLayoutEffect(() => {
-    const el = listRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [count, loading])
+  useMessagePolling(conversation.id, fresh => {
+    const known = new Set((dataRef.current ?? []).map(m => m.id))
+    const incoming = dataRef.current ? fresh.filter(m => !known.has(m.id)) : [] // not loaded yet: nothing to compare with
+    if (!incoming.length) return
+    store(incoming)
+    const fromOthers = incoming.filter(m => m.authorId !== userId)
+    if (!fromOthers.length) return
+    announce(fromOthers.length === 1 ? `Nouveau message de ${other.nickname} : ${truncate(fromOthers[0].body, 120)}` : `${fromOthers.length} nouveaux messages de ${other.nickname}`)
+    thread.noteUnread(fromOthers.length)
+    noteTabUnread(fromOthers.length)
+  })
 
   const hiddenCount = Math.max(0, messages.length - visible)
+  const stored = new Set(messages.map(m => m.clientId).filter(Boolean)) // hide optimistic copies the poll already returned
   const items: ThreadItem[] = [
     ...messages.slice(hiddenCount),
-    ...queue.pending.map(p => ({ id: p.tempId, conversationId: conversation.id, authorId: userId, timestamp: p.timestamp, body: p.body, pending: p })),
+    ...queue.pending
+      .filter(p => !stored.has(p.clientId))
+      .map(p => ({ id: p.tempId, conversationId: conversation.id, authorId: userId, timestamp: p.timestamp, body: p.body, pending: p })),
   ]
   const last = messages.length ? messages[messages.length - 1].timestamp : conversation.lastMessageTimestamp
 
   return (
     <>
-      <Head><title key="title">{`${other.nickname} - Messages - leboncoin`}</title></Head>
+      <Head><title key="title">{`${tabUnread > 0 ? `(${tabUnread}) ` : ''}${other.nickname} - Messages - leboncoin`}</title></Head>
       <a href="#message-input" className="skip-link">Aller à la saisie du message</a>
       <PaneHeader title={`${other.nickname} - Vous`} titleRef={titleRef}>
         <span className={styles.last}>{formatLastMessage(last)}</span>
@@ -74,7 +98,7 @@ export function ConversationView({ conversation }: { conversation: Conversation 
         <ErrorState error={error} onRetry={reload} />
       ) : (
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must be keyboard-focusable (WCAG 2.1.1)
-        <div ref={listRef} className={styles.messages} role="log" aria-busy={loading} tabIndex={0} aria-label={`Messages avec ${other.nickname}`}>
+        <div ref={thread.ref} className={styles.messages} role="log" aria-live="off" aria-busy={loading} tabIndex={0} onScroll={thread.onScroll} aria-label={`Messages avec ${other.nickname}`}>
           {loading ? (
             <p className="sr-only" role="status">Chargement des messages…</p>
           ) : (
@@ -88,10 +112,21 @@ export function ConversationView({ conversation }: { conversation: Conversation 
               onDiscard={queue.discard}
             />
           )}
+          {thread.unread > 0 && (
+            <button type="button" className={styles.newMessages} onClick={thread.jumpToLatest}>
+              ↓ {thread.unread} nouveau{thread.unread > 1 ? 'x' : ''} message{thread.unread > 1 ? 's' : ''}
+            </button>
+          )}
         </div>
       )}
 
-      <MessageForm onSend={queue.submit} />
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{announcement}</div>
+      <MessageForm
+        onSend={body => {
+          thread.stickToBottom() // the user just wrote: follow their message
+          return queue.submit(body)
+        }}
+      />
     </>
   )
 }

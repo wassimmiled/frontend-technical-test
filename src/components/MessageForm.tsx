@@ -1,6 +1,9 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { MAX_MESSAGE_LENGTH, validateMessage } from '../utils/messages'
+import { insertAt } from '../utils/emojis'
+import { addRecentEmoji } from '../utils/recentEmojis'
 import styles from '../styles/Conversation.module.css'
+import { EmojiPicker } from './EmojiPicker'
 
 const COUNTER_ANNOUNCE_AT = new Set([100, 50, 20, 10, 5, 0])
 
@@ -13,11 +16,38 @@ const REFUSAL_TEXT = {
 // onSend returns a reason string when the message is refused (rate limit, queue full): the text is then kept.
 export function MessageForm({ onSend }: { onSend: (body: string) => string | void }) {
   const [value, setValue] = useState('')
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const caretRef = useRef<number | null>(null)
   const validation = validateMessage(value)
   const remaining = MAX_MESSAGE_LENGTH - value.length
   const nearLimit = remaining <= 100
+
+  // Restore the caret after React re-renders the controlled textarea.
+  useEffect(() => {
+    if (caretRef.current !== null && inputRef.current) {
+      inputRef.current.setSelectionRange(caretRef.current, caretRef.current)
+      caretRef.current = null
+    }
+  }, [value])
+
+  const closePicker = useCallback(() => setPickerOpen(false), [])
+
+  const pickEmoji = (emoji: string) => {
+    const input = inputRef.current
+    const start = input?.selectionStart ?? value.length
+    const end = input?.selectionEnd ?? value.length
+    const result = insertAt(value, emoji, start, end, MAX_MESSAGE_LENGTH)
+    if (result) {
+      addRecentEmoji(emoji)
+      caretRef.current = result.caret
+      setValue(result.value)
+    }
+    setPickerOpen(false)
+    input?.focus()
+  }
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault()
@@ -44,7 +74,20 @@ export function MessageForm({ onSend }: { onSend: (body: string) => string | voi
 
   return (
     <form className={styles.form} onSubmit={submit}>
+      {pickerOpen && <EmojiPicker id="emoji-picker" onPick={pickEmoji} onClose={() => { closePicker(); toggleRef.current?.focus() }} anchor={toggleRef} />}
       <div className={styles.composer}>
+        <button
+          type="button"
+          ref={toggleRef}
+          className={styles.iconBtn}
+          aria-label="Choisir un émoji"
+          aria-expanded={pickerOpen}
+          aria-controls="emoji-picker"
+          aria-haspopup="true"
+          onClick={() => setPickerOpen(o => !o)}
+        >
+          <span aria-hidden="true">🙂</span>
+        </button>
         <label htmlFor="message-input" className="sr-only">Votre message</label>
         <textarea
           id="message-input"
