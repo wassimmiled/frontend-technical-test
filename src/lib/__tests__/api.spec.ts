@@ -73,3 +73,25 @@ describe('users and cancellation', () => {
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
   })
 })
+
+describe('circuit breaker', () => {
+  afterEach(() => jest.restoreAllMocks())
+  const post = () => request('/x', { method: 'POST', body: {} })
+
+  it('opens after 5 consecutive failures, fails fast, then lets a trial through after the cooldown', async () => {
+    const fn = mockFetch(() => res(503, {}))
+    for (let i = 0; i < 5; i++) await expect(post()).rejects.toMatchObject({ kind: 'server' })
+    await expect(getConversations(1)).rejects.toMatchObject({ kind: 'unavailable' })
+    expect(fn).toHaveBeenCalledTimes(5) // nothing was sent while open
+    jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 11_000)
+    fn.mockResolvedValue(res(200, [conv]))
+    await expect(getConversations(1)).resolves.toEqual([conv])
+  })
+
+  it('is not tripped by client errors', async () => {
+    mockFetch(() => res(400, {}))
+    for (let i = 0; i < 8; i++) await expect(post()).rejects.toMatchObject({ kind: 'client' })
+    mockFetch(() => res(200, [conv]))
+    await expect(getConversations(1)).resolves.toEqual([conv])
+  })
+})

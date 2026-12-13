@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import styles from '../styles/Layout.module.css'
 import { ConversationList } from './ConversationList'
+import { ErrorBoundary } from './ErrorBoundary'
 
 // Desktop: list + content side by side. Mobile: one pane at a time.
 // The visible pane always carries the <main> landmark (and the h1): when no conversation is open the
@@ -16,10 +17,14 @@ export function Layout({ activeId, hasContent, children }: { activeId?: number |
         aria-label="Conversations"
         className={`${styles.sidebar} ${hasContent ? styles.hideOnMobile : ''}`}
       >
-        <ConversationList activeId={activeId} asH1={!hasContent} />
+        <ErrorBoundary inline resetKey={`list-${activeId ?? ''}`}>
+          <ConversationList activeId={activeId} asH1={!hasContent} />
+        </ErrorBoundary>
       </Sidebar>
       <Content id={hasContent ? 'main' : undefined} aria-label={hasContent ? undefined : 'Aperçu'} className={`${styles.main} ${hasContent ? '' : styles.hideOnMobile}`}>
-        {children ?? <div className={styles.placeholder}><span aria-hidden="true">💬</span><p>Sélectionnez une conversation pour afficher vos messages.</p></div>}
+        <ErrorBoundary inline resetKey={`content-${activeId ?? ''}-${hasContent}`}>
+          {children ?? <div className={styles.placeholder}><span aria-hidden="true">💬</span><p>Sélectionnez une conversation pour afficher vos messages.</p></div>}
+        </ErrorBoundary>
       </Content>
     </div>
   )

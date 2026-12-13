@@ -1,16 +1,19 @@
-// HTTP transport: the only place that calls fetch. Timeouts, error classification and retries with
-// backoff. Knows nothing about conversations or messages (see api.ts).
+// HTTP transport: the only place that calls fetch. Timeouts, error classification, retries with
+// backoff and a circuit breaker. Knows nothing about conversations or messages (see api.ts).
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3005'
 const TIMEOUT_MS = 8000
 const MAX_GET_RETRIES = 2
 const MAX_RETRY_AFTER_MS = 5000
 const MAX_RESPONSE_CHARS = 2_000_000
+const BREAKER_THRESHOLD = 5
+const BREAKER_COOLDOWN_MS = 10_000
 
 export type ApiErrorKind =
   | 'network'
   | 'timeout'
   | 'server'
   | 'rate-limited'
+  | 'unavailable'
   | 'client'
   | 'not-found'
   | 'invalid-response'
@@ -29,6 +32,17 @@ export class ApiError extends Error {
 export const toApiError = (err: unknown): ApiError =>
   err instanceof ApiError ? err : new ApiError('network')
 
+// Circuit breaker: after repeated failures, fail fast for a cooldown instead of hammering a struggling backend
+// (with millions of clients, naive retries turn an incident into an outage). After the cooldown the next request is a trial.
+let consecutiveFailures = 0
+let openUntil = 0
+export const getBreakerRemainingMs = () => Math.max(0, openUntil - Date.now())
+export const resetCircuitBreaker = () => {
+  consecutiveFailures = 0
+  openUntil = 0
+}
+const breakerCounts = (err: ApiError) => err.kind === 'network' || err.kind === 'timeout' || err.kind === 'server'
+
 const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     const id = setTimeout(resolve, ms)
@@ -42,6 +56,8 @@ const sleep = (ms: number, signal?: AbortSignal) =>
 const backoff = (i: number) => 300 * 2 ** i * (0.5 + Math.random())
 
 async function attempt(path: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
+  if (Date.now() < openUntil) throw new ApiError('unavailable', 503)
+
   const controller = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => {
@@ -68,10 +84,13 @@ async function attempt(path: string, init: RequestInit, signal?: AbortSignal): P
     } catch (err) {
       throw err instanceof ApiError ? err : new ApiError('invalid-response', res.status)
     }
+    consecutiveFailures = 0
     return data
   } catch (err) {
     if (signal?.aborted) throw err
-    throw err instanceof ApiError ? err : new ApiError(timedOut ? 'timeout' : 'network')
+    const apiErr = err instanceof ApiError ? err : new ApiError(timedOut ? 'timeout' : 'network')
+    if (breakerCounts(apiErr) && ++consecutiveFailures >= BREAKER_THRESHOLD) openUntil = Date.now() + BREAKER_COOLDOWN_MS
+    throw apiErr
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', onAbort)

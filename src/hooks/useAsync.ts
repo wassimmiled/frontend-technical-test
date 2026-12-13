@@ -74,6 +74,15 @@ export function useAsync<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, nonce])
 
+  // Self-heal: if the load failed, retry as soon as the browser reports the network is back.
+  const failed = !!state.error
+  useEffect(() => {
+    if (!failed) return
+    const retry = () => setNonce(n => n + 1)
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  }, [failed])
+
   const reload = useCallback(() => setNonce(n => n + 1), [])
   const setData = useCallback<Dispatch<SetStateAction<T | undefined>>>(
     update =>
