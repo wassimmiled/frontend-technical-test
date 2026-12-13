@@ -1,5 +1,9 @@
 node_modules/
-.next/
+.next*/
 coverage/
 *.tsbuildinfo
 .DS_Store
+test-results/
+playwright-report/
+lighthouse-reports/
+.package-lock.json
