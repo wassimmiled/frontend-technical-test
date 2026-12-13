@@ -4,4 +4,5 @@ export interface Message {
   authorId: number
   timestamp: number
   body: string
+  clientId?: string // idempotency key, echoed by the API
 }

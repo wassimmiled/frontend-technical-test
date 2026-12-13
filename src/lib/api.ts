@@ -56,13 +56,16 @@ export async function getUsers(signal?: AbortSignal): Promise<Pick<User, 'id' | 
 }
 
 // json-server does not copy URL params into the body, so full payloads are sent. The server is authoritative:
-// it returns the stored entity, which we prefer over our own input.
+// it validates, overwrites timestamps/nicknames and returns the stored entity, which we prefer over our own input.
 export async function createConversation(input: Omit<Conversation, 'id'>): Promise<Conversation> {
   const data = await request(`/conversations/${input.senderId}`, { method: 'POST', body: input })
   return isConversation(data) ? data : { ...input, id: createdId(data) }
 }
 
-export async function createMessage(input: Omit<Message, 'id'>): Promise<Message> {
+// clientId is an idempotency key: re-sending the same message with the same key never creates a duplicate.
+export async function createMessage(input: Omit<Message, 'id'> & { clientId: string }): Promise<Message> {
   const data = await request(`/messages/${input.conversationId}`, { method: 'POST', body: input })
-  return isMessage(data) && data.conversationId === input.conversationId ? data : { ...input, id: createdId(data) }
+  if (isMessage(data) && data.conversationId === input.conversationId) return data
+  const { clientId: _omit, ...rest } = input
+  return { ...rest, id: createdId(data) }
 }

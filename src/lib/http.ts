@@ -97,7 +97,8 @@ async function attempt(path: string, init: RequestInit, signal?: AbortSignal): P
   }
 }
 
-// Only idempotent GETs are retried automatically: retrying a POST blindly could create a duplicate.
+// Only idempotent GETs are retried automatically. POSTs are never auto-retried; the caller retries with the same
+// idempotency key (clientId), which the server uses to de-duplicate.
 export async function request(
   path: string,
   { method = 'GET', body, signal }: { method?: 'GET' | 'POST'; body?: unknown; signal?: AbortSignal } = {}

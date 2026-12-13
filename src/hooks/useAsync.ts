@@ -20,6 +20,12 @@ const cacheSet = (key: string, value: unknown) => {
 }
 const isFresh = (key: string) => Date.now() - (cache.get(key)?.at ?? 0) < FRESH_MS
 
+// Lets late results (e.g. a message that finished sending after the user left the screen) still reach the cache.
+export function updateAsyncCache<T>(key: string, update: (prev: T | undefined) => T): void {
+  if (!cache.has(key)) return // never create a partial entry for data that was never loaded
+  cacheSet(key, update(cache.get(key)!.value as T))
+}
+
 export const clearAsyncCache = () => {
   cache.clear()
   inflight.clear()

@@ -1,15 +1,10 @@
 import { Fragment } from 'react'
 import styles from '../styles/Conversation.module.css'
+import type { Pending } from '../hooks/useSendQueue'
 import type { Message } from '../types/message'
 import { formatDayLabel, formatTime, isSameDayTs } from '../utils/format'
 
-// A message the user just wrote and that the server has not confirmed yet (or failed to send).
-export interface Pending {
-  tempId: number
-  body: string
-  timestamp: number
-  failed: boolean
-}
+export const PAGE_SIZE = 100
 
 export type ThreadItem = Message & { pending?: Pending }
 
@@ -17,13 +12,20 @@ interface Props {
   items: ThreadItem[]
   userId: number
   otherName: string
+  hiddenCount: number
+  onShowEarlier: () => void
   onRetry: (item: Pending) => void
   onDiscard: (tempId: number) => void
 }
 
-export function MessageThread({ items, userId, otherName, onRetry, onDiscard }: Props) {
+export function MessageThread({ items, userId, otherName, hiddenCount, onShowEarlier, onRetry, onDiscard }: Props) {
   return (
     <ul className={styles.thread}>
+      {hiddenCount > 0 && (
+        <li className={styles.day}>
+          <button className={styles.linkBtn} onClick={onShowEarlier}>Afficher les {Math.min(hiddenCount, PAGE_SIZE)} messages précédents</button>
+        </li>
+      )}
       {items.length === 0 && <li className={styles.day}>Aucun message. Dites bonjour !</li>}
       {items.map((m, i) => {
         const mine = m.authorId === userId
@@ -36,7 +38,7 @@ export function MessageThread({ items, userId, otherName, onRetry, onDiscard }: 
               <p className={styles.bubble}>{m.body}</p>
               {m.pending?.failed ? (
                 <span className={styles.failedActions} role="alert">
-                  Échec de l’envoi.
+                  Échec de l’envoi{m.pending.reason ? ` : ${m.pending.reason}` : ''}.
                   <button className={styles.linkBtn} onClick={() => onRetry(m.pending!)}>Réessayer</button>
                   <button className={styles.linkBtn} onClick={() => onDiscard(m.id)}>Supprimer</button>
                 </span>

@@ -42,11 +42,12 @@ describe('writes', () => {
     expect(fn).toHaveBeenCalledTimes(1)
   })
 
-  it('prefers the entity stored by the server, and ignores a reply about another conversation', async () => {
-    const input = { conversationId: 1, authorId: 1, body: 'x', timestamp: 5 }
-    mockFetch(() => res(201, { id: 42, conversationId: 1, authorId: 1, timestamp: 1_700_000_000, body: 'x' }))
+  it('sends the idempotency key and prefers the entity stored by the server', async () => {
+    const fn = mockFetch(() => res(201, { id: 42, conversationId: 1, authorId: 1, timestamp: 1_700_000_000, body: 'x', clientId: 'c1' }))
+    const input = { conversationId: 1, authorId: 1, body: 'x', timestamp: 5, clientId: 'c1' }
     expect(await createMessage(input)).toMatchObject({ id: 42, timestamp: 1_700_000_000 })
-    mockFetch(() => res(201, { id: 9, conversationId: 999, authorId: 1, timestamp: 1, body: 'x' }))
+    expect(JSON.parse(String(fn.mock.calls[0][1]?.body))).toMatchObject({ clientId: 'c1' })
+    mockFetch(() => res(201, { id: 9, conversationId: 999, authorId: 1, timestamp: 1, body: 'x' })) // another conversation: ignored
     expect(await createMessage(input)).toMatchObject({ id: 9, conversationId: 1, timestamp: 5 })
   })
 

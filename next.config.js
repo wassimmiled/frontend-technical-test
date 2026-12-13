@@ -1,16 +1,46 @@
+const isProd = process.env.NODE_ENV === 'production'
+const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3005'
+
+// Content-Security-Policy: only our own scripts/styles, API calls only to our API, no plugins, no framing.
+// Dev mode needs eval + websocket for hot reload; production does not.
+const csp = [
+  "default-src 'self'",
+  `script-src 'self'${isProd ? '' : " 'unsafe-eval' 'unsafe-inline'"}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  `connect-src 'self' ${apiUrl}${isProd ? '' : ' ws://localhost:* ws://127.0.0.1:*'}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(isProd ? ['upgrade-insecure-requests'] : []),
+].join('; ')
+
+const securityHeaders = [
+  { key: 'Content-Security-Policy', value: csp },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+  ...(isProd ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }] : []),
+]
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Next.js 15 now uses app directory by default
-  // We're keeping pages directory for backward compatibility
-  // but can migrate to app directory later
+  poweredByHeader: false,
+  reactStrictMode: true,
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // Modern i18n config
   i18n: {
     locales: ['fr'],
     defaultLocale: 'fr',
-  }
+  },
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }]
+  },
 }
 
 module.exports = nextConfig

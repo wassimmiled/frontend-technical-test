@@ -1,4 +1,5 @@
 import { sanitizeMessage, validateMessage, MAX_MESSAGE_LINES } from '../messages'
+import { createRateLimiter } from '../rateLimiter'
 
 describe('sanitizeMessage', () => {
   it('removes control characters but keeps tabs and newlines', () => {
@@ -34,5 +35,24 @@ describe('validateMessage safety rules', () => {
   })
   it('measures length after sanitising', () => {
     expect(validateMessage('a'.repeat(1000) + '\u200B')).toMatchObject({ ok: true })
+  })
+})
+
+describe('createRateLimiter', () => {
+  it('allows a burst, then refuses with a retry delay, then refills over time', () => {
+    let t = 0
+    const rl = createRateLimiter({ capacity: 3, refillPerSecond: 1, now: () => t })
+    expect([rl.tryTake().ok, rl.tryTake().ok, rl.tryTake().ok]).toEqual([true, true, true])
+    expect(rl.tryTake()).toEqual({ ok: false, retryAfterMs: 1000 })
+    t = 500
+    expect(rl.tryTake()).toEqual({ ok: false, retryAfterMs: 500 })
+    t = 1000
+    expect(rl.tryTake().ok).toBe(true)
+  })
+  it('never accumulates more than its capacity', () => {
+    let t = 0
+    const rl = createRateLimiter({ capacity: 2, refillPerSecond: 10, now: () => t })
+    t = 60_000
+    expect([rl.tryTake().ok, rl.tryTake().ok, rl.tryTake().ok]).toEqual([true, true, false])
   })
 })
