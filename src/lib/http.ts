@@ -1,5 +1,5 @@
-// HTTP transport: the only place that calls fetch. Timeouts, error classification, retries with
-// backoff and a circuit breaker. Knows nothing about conversations or messages (see api.ts).
+// HTTP transport: the only place that calls fetch. Timeouts, error classification, retries with backoff,
+// a circuit breaker, early-fetch pickup. Knows nothing about conversations or messages (see api.ts).
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3005'
 const TIMEOUT_MS = 8000
 const MAX_GET_RETRIES = 2
@@ -55,6 +55,21 @@ const sleep = (ms: number, signal?: AbortSignal) =>
 // Exponential backoff with jitter so clients don't retry in lockstep.
 const backoff = (i: number) => 300 * 2 ** i * (0.5 + Math.random())
 
+interface EarlyEntry {
+  at: number
+  promise: Promise<Response>
+}
+
+// Responses prefetched by public/early-fetch.js while the JS was still loading. Single use, and only fresh ones.
+function takeEarlyFetch(path: string): Promise<Response> | undefined {
+  if (typeof window === 'undefined') return undefined
+  const stash = (window as unknown as { __earlyFetch?: Record<string, EarlyEntry> }).__earlyFetch
+  const entry = stash?.[path]
+  if (!stash || !entry) return undefined
+  delete stash[path]
+  return Date.now() - entry.at < 10_000 ? entry.promise : undefined
+}
+
 async function attempt(path: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
   if (Date.now() < openUntil) throw new ApiError('unavailable', 503)
 
@@ -68,7 +83,10 @@ async function attempt(path: string, init: RequestInit, signal?: AbortSignal): P
   signal?.addEventListener('abort', onAbort)
 
   try {
-    const res = await fetch(`${API_URL}${path}`, { ...init, signal: controller.signal })
+    const early = init.method === 'GET' ? takeEarlyFetch(path) : undefined
+    const res = early
+      ? await early.catch(() => fetch(`${API_URL}${path}`, { ...init, signal: controller.signal }))
+      : await fetch(`${API_URL}${path}`, { ...init, signal: controller.signal })
     if (res.status === 404) throw new ApiError('not-found', 404)
     if (res.status === 429) {
       const seconds = Number(res.headers?.get?.('Retry-After'))

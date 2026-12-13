@@ -34,10 +34,6 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  i18n: {
-    locales: ['fr'],
-    defaultLocale: 'fr',
-  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },

@@ -5,6 +5,7 @@ import type { Message } from '../types/message'
 import { formatDayLabel, formatTime, isSameDayTs } from '../utils/format'
 
 export const PAGE_SIZE = 100
+const RECENT_ROWS = 30 // older rows may skip rendering (content-visibility); recent ones never, to avoid layout shifts
 const GROUP_WINDOW_S = 300
 
 export type ThreadItem = Message & { pending?: Pending }
@@ -36,7 +37,7 @@ export function MessageThread({ items, userId, otherName, hiddenCount, onShowEar
         const mine = m.authorId === userId
         const grouped = sameBlock(items[i - 1], m)
         const endsBlock = !sameBlock(m, items[i + 1])
-        const classes = [styles.row, mine && styles.mine, grouped && styles.grouped, m.pending?.failed && styles.failed]
+        const classes = [styles.row, mine && styles.mine, grouped && styles.grouped, m.pending?.failed && styles.failed, i < items.length - RECENT_ROWS && styles.deferred]
         return (
           <Fragment key={m.id}>
             {(i === 0 || !isSameDayTs(items[i - 1].timestamp, m.timestamp)) && <li className={styles.day}>{formatDayLabel(m.timestamp)}</li>}

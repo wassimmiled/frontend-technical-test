@@ -180,6 +180,11 @@
 .counterWarn,
 .notice { color: var(--danger); font-weight: 600; }
 .notice { margin: 0; font-size: 0.85rem; }
+.skeletonBar { display: block; height: 1rem; border-radius: 6px; }
+
+/* Old messages far above the viewport skip rendering. Never on recent ones: guessing their height would shift
+   the layout (CLS) when the thread is scrolled to the bottom. */
+.deferred { content-visibility: auto; contain-intrinsic-size: auto 80px; }
 
 @media (max-width: 767px) {
   .header {

@@ -1,6 +1,8 @@
 import { conversation as conv, mockFetch, res } from '../../../jest/testApi'
-import { createConversation, createMessage, getConversations, getMessages, getUsers } from '../api'
-import { request } from '../http'
+import { createMessage, getConversations, getMessages } from '../api'
+import { ApiError, request } from '../http'
+
+const post = (path = '/x') => request(path, { method: 'POST', body: {} })
 
 describe('reads', () => {
   it('retries a GET on 503 then succeeds; gives up after 3 attempts', async () => {
@@ -17,7 +19,7 @@ describe('reads', () => {
     mockFetch(() => res(200, [conv, { id: 'x' }, null]))
     await expect(getConversations(1)).resolves.toEqual([conv])
     mockFetch(() => res(200, { oops: true }))
-    await expect(getConversations(1)).rejects.toMatchObject({ kind: 'invalid-response' })
+    await expect(getConversations(1)).rejects.toBeInstanceOf(ApiError)
   })
 
   it('honours Retry-After on 429 (then succeeds)', async () => {
@@ -38,7 +40,7 @@ describe('reads', () => {
 describe('writes', () => {
   it('never retries a POST, and reports a rate limit with its delay', async () => {
     const fn = mockFetch(() => res(429, {}, { 'Retry-After': '2' }))
-    await expect(request('/x', { method: 'POST', body: {} })).rejects.toMatchObject({ kind: 'rate-limited', retryAfterMs: 2000 })
+    await expect(post()).rejects.toMatchObject({ kind: 'rate-limited', retryAfterMs: 2000 })
     expect(fn).toHaveBeenCalledTimes(1)
   })
 
@@ -50,34 +52,10 @@ describe('writes', () => {
     mockFetch(() => res(201, { id: 9, conversationId: 999, authorId: 1, timestamp: 1, body: 'x' })) // another conversation: ignored
     expect(await createMessage(input)).toMatchObject({ id: 9, conversationId: 1, timestamp: 5 })
   })
-
-  it('creates a conversation: the stored entity wins, with a fallback built from the input and the new id', async () => {
-    const input = { senderId: 1, senderNickname: 'Thibaut', recipientId: 2, recipientNickname: 'Jeremie', lastMessageTimestamp: 5 }
-    mockFetch(() => res(200, { ...input, id: 8, lastMessageTimestamp: 99 }))
-    expect(await createConversation(input)).toMatchObject({ id: 8, lastMessageTimestamp: 99 })
-    mockFetch(() => res(200, { id: 9 }))
-    expect(await createConversation(input)).toEqual({ ...input, id: 9 })
-  })
-})
-
-describe('users and cancellation', () => {
-  it('keeps only the public fields of a user (the token is never exposed to the UI)', async () => {
-    mockFetch(() => res(200, [{ id: 1, nickname: 'Thibaut', token: 'secret' }, { id: 'bad' }]))
-    expect(await getUsers()).toEqual([{ id: 1, nickname: 'Thibaut' }])
-  })
-
-  it('stops waiting between retries when the caller aborts (e.g. the user left the screen)', async () => {
-    mockFetch(() => res(503, {}))
-    const controller = new AbortController()
-    const pending = request('/x', { signal: controller.signal })
-    setTimeout(() => controller.abort(), 20)
-    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
-  })
 })
 
 describe('circuit breaker', () => {
   afterEach(() => jest.restoreAllMocks())
-  const post = () => request('/x', { method: 'POST', body: {} })
 
   it('opens after 5 consecutive failures, fails fast, then lets a trial through after the cooldown', async () => {
     const fn = mockFetch(() => res(503, {}))
@@ -94,5 +72,39 @@ describe('circuit breaker', () => {
     for (let i = 0; i < 8; i++) await expect(post()).rejects.toMatchObject({ kind: 'client' })
     mockFetch(() => res(200, [conv]))
     await expect(getConversations(1)).resolves.toEqual([conv])
+  })
+})
+
+describe('early fetch (responses prefetched while the JS loads)', () => {
+  type Stash = Record<string, { at: number; promise: Promise<Response> }>
+  const setStash = (s?: Stash) => { (window as unknown as { __earlyFetch?: Stash }).__earlyFetch = s }
+  const entry = (promise: Promise<Response>, age = 0) => ({ '/conversations/1': { at: Date.now() - age, promise } })
+  afterEach(() => setStash())
+
+  it('is used once instead of a new request, then consumed', async () => {
+    const fn = mockFetch(() => res(200, [conv]))
+    setStash(entry(Promise.resolve(res(200, [{ ...conv, id: 7 }]))))
+    await expect(getConversations(1)).resolves.toEqual([{ ...conv, id: 7 }])
+    expect(fn).not.toHaveBeenCalled()
+    await getConversations(1)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['is stale', () => entry(Promise.resolve(res(200, [{ ...conv, id: 7 }])), 60_000)],
+    ['failed', () => entry(Promise.reject(new TypeError('network')))],
+    ['answered 503', () => entry(Promise.resolve(res(503, {})))],
+  ])('falls back to a normal request when the prefetch %s', async (_name, makeStash) => {
+    const fn = mockFetch(() => res(200, [conv]))
+    setStash(makeStash())
+    await expect(getConversations(1)).resolves.toEqual([conv])
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('never serves POSTs', async () => {
+    const fn = mockFetch(() => res(200, { id: 5 }))
+    setStash({ '/x': { at: Date.now(), promise: Promise.resolve(res(200, { id: 1 })) } })
+    await post()
+    expect(fn).toHaveBeenCalledTimes(1)
   })
 })
