@@ -1,10 +1,18 @@
 import type { AppProps } from 'next/app'
-import { getLoggedUserId } from '../utils/getLoggedUserId'
+import Head from 'next/head'
+import { ConversationsProvider } from '../context/ConversationsContext'
 import '../styles/globals.css'
 
-// Default way to get a logged user
-export const loggedUserId = getLoggedUserId()
-
 export default function App({ Component, pageProps }: AppProps) {
-  return <Component {...pageProps} />
+  return (
+    <>
+      <Head>
+        <title key="title">Messages - leboncoin</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </Head>
+      <ConversationsProvider>
+        <Component {...pageProps} />
+      </ConversationsProvider>
+    </>
+  )
 }

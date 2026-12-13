@@ -1,0 +1,57 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.title { margin: 0; font-size: 1.25rem; }
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0.75rem;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  transition: box-shadow 0.15s;
+}
+
+.item:hover { box-shadow: 0 2px 8px rgb(0 0 0 / 8%); }
+.active { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+
+.text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.date { font-size: 0.85rem; color: var(--muted); }
+.skeleton { height: 72px; border-radius: 14px; }
+.empty { padding: 2rem 1rem; text-align: center; color: var(--muted); }
+@media (forced-colors: active) {
+  .item { border: 1px solid CanvasText; }
+  .active { outline: 3px solid Highlight; outline-offset: -3px; }
+}

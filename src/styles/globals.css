@@ -1,16 +1,102 @@
+:root {
+  --brand: #c2410c;
+  --brand-dark: #9a3412;
+  --bg: #f4f5f7;
+  --surface: #fff;
+  --text: #1f2430;
+  --muted: #596070;
+  --border: #e5e7eb;
+  --bubble-other: #eceef1;
+  --bubble-me: #1565c0;
+  --danger: #c62828;
+}
+
 html,
 body {
   padding: 0;
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen,
-    Ubuntu, Cantarell, Fira Sans, Droid Sans, Helvetica Neue, sans-serif;
+  height: 100%;
+  color: var(--text);
+  background: var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Fira Sans, Droid Sans,
+    Helvetica Neue, sans-serif;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+#__next { height: 100dvh; display: flex; flex-direction: column; }
+a { color: inherit; text-decoration: none; }
+* { box-sizing: border-box; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-* {
-  box-sizing: border-box;
+.btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.6rem 1.2rem;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn:hover:not(:disabled) { background: var(--brand-dark); }
+
+.btn:disabled,
+.btn[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+
+/* Pill-shaped text field (searches). */
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  border: 1px solid #767676;
+  border-radius: 22px;
+  background: var(--surface);
+  font: inherit;
+}
+
+/* Loading placeholder shared by every skeleton. */
+.shimmer {
+  background: linear-gradient(90deg, #e3e5ea 25%, #f1f2f5 50%, #e3e5ea 75%) 0 0 / 200% 100%;
+  animation: shimmer 1.2s infinite;
+}
+
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+.skip-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  position: absolute;
+  left: -999px;
+  top: 0;
+  z-index: 20;
+  padding: 0.75rem 1rem;
+  border-radius: 0 0 8px 0;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.skip-link:focus { left: 0; }
+
+@media (forced-colors: active) {
+  .btn { border: 1px solid ButtonText; }
+}
+
+@media (prefers-contrast: more) {
+  :root { --muted: #2f3542; --border: #5b6270; }
+  :focus-visible { outline-width: 4px; }
 }

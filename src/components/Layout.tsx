@@ -1,0 +1,26 @@
+import type { ReactNode } from 'react'
+import styles from '../styles/Layout.module.css'
+import { ConversationList } from './ConversationList'
+
+// Desktop: list + content side by side. Mobile: one pane at a time.
+// The visible pane always carries the <main> landmark (and the h1): when no conversation is open the
+// list is the main content, otherwise the list is a <nav> and the conversation is <main>.
+export function Layout({ activeId, hasContent, children }: { activeId?: number | null; hasContent: boolean; children?: ReactNode }) {
+  const Sidebar = hasContent ? 'nav' : 'main'
+  const Content = hasContent ? 'main' : 'aside'
+  return (
+    <div className={styles.shell}>
+      <a href="#main" className="skip-link">Aller au contenu</a>
+      <Sidebar
+        id={hasContent ? undefined : 'main'}
+        aria-label="Conversations"
+        className={`${styles.sidebar} ${hasContent ? styles.hideOnMobile : ''}`}
+      >
+        <ConversationList activeId={activeId} asH1={!hasContent} />
+      </Sidebar>
+      <Content id={hasContent ? 'main' : undefined} aria-label={hasContent ? undefined : 'Aperçu'} className={`${styles.main} ${hasContent ? '' : styles.hideOnMobile}`}>
+        {children ?? <div className={styles.placeholder}><span aria-hidden="true">💬</span><p>Sélectionnez une conversation pour afficher vos messages.</p></div>}
+      </Content>
+    </div>
+  )
+}
