@@ -1,0 +1,100 @@
+// HTTP transport: the only place that calls fetch. Timeouts, error classification and retries with
+// backoff. Knows nothing about conversations or messages (see api.ts).
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3005'
+const TIMEOUT_MS = 8000
+const MAX_GET_RETRIES = 2
+const MAX_RETRY_AFTER_MS = 5000
+const MAX_RESPONSE_CHARS = 2_000_000
+
+export type ApiErrorKind =
+  | 'network'
+  | 'timeout'
+  | 'server'
+  | 'rate-limited'
+  | 'client'
+  | 'not-found'
+  | 'invalid-response'
+
+export class ApiError extends Error {
+  constructor(public kind: ApiErrorKind, public status?: number, public retryAfterMs?: number) {
+    super(`API error: ${kind}${status ? ` (${status})` : ''}`)
+    this.name = 'ApiError'
+  }
+
+  get retryable(): boolean {
+    return this.kind === 'network' || this.kind === 'timeout' || this.kind === 'server' || this.kind === 'rate-limited'
+  }
+}
+
+export const toApiError = (err: unknown): ApiError =>
+  err instanceof ApiError ? err : new ApiError('network')
+
+const sleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const id = setTimeout(resolve, ms)
+    signal?.addEventListener('abort', () => {
+      clearTimeout(id)
+      reject(new DOMException('Aborted', 'AbortError'))
+    })
+  })
+
+// Exponential backoff with jitter so clients don't retry in lockstep.
+const backoff = (i: number) => 300 * 2 ** i * (0.5 + Math.random())
+
+async function attempt(path: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
+  const controller = new AbortController()
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, TIMEOUT_MS)
+  const onAbort = () => controller.abort()
+  signal?.addEventListener('abort', onAbort)
+
+  try {
+    const res = await fetch(`${API_URL}${path}`, { ...init, signal: controller.signal })
+    if (res.status === 404) throw new ApiError('not-found', 404)
+    if (res.status === 429) {
+      const seconds = Number(res.headers?.get?.('Retry-After'))
+      throw new ApiError('rate-limited', 429, Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds * 1000, MAX_RETRY_AFTER_MS) : undefined)
+    }
+    if (res.status >= 500) throw new ApiError('server', res.status)
+    if (!res.ok) throw new ApiError('client', res.status)
+    let data: unknown
+    try {
+      const text = await res.text()
+      if (text.length > MAX_RESPONSE_CHARS) throw new ApiError('invalid-response', res.status)
+      data = JSON.parse(text)
+    } catch (err) {
+      throw err instanceof ApiError ? err : new ApiError('invalid-response', res.status)
+    }
+    return data
+  } catch (err) {
+    if (signal?.aborted) throw err
+    throw err instanceof ApiError ? err : new ApiError(timedOut ? 'timeout' : 'network')
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', onAbort)
+  }
+}
+
+// Only idempotent GETs are retried automatically: retrying a POST blindly could create a duplicate.
+export async function request(
+  path: string,
+  { method = 'GET', body, signal }: { method?: 'GET' | 'POST'; body?: unknown; signal?: AbortSignal } = {}
+): Promise<unknown> {
+  const init: RequestInit = {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }
+  const retries = method === 'GET' ? MAX_GET_RETRIES : 0
+  for (let i = 0; ; i++) {
+    try {
+      return await attempt(path, init, signal)
+    } catch (err) {
+      if (i >= retries || !(err instanceof ApiError) || !err.retryable) throw err
+      await sleep(err.retryAfterMs ?? backoff(i), signal)
+    }
+  }
+}
