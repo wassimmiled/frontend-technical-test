@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
 import { useAsync } from '../hooks/useAsync'
 import { getConversations } from '../lib/api'
 import type { ApiError } from '../lib/http'
@@ -11,13 +11,21 @@ interface ConversationsValue {
   loading: boolean
   error?: ApiError
   reload: () => void
+  touchConversation: (id: number, timestamp: number) => void
 }
 
 const Ctx = createContext<ConversationsValue | null>(null)
 
 export function ConversationsProvider({ children }: { children: ReactNode }) {
   const userId = getLoggedUserId()
-  const { data, loading, error, reload } = useAsync(signal => getConversations(userId, signal), [userId])
+  const { data, loading, error, reload, setData } = useAsync(signal => getConversations(userId, signal), [userId])
+
+  // Sending a message moves its conversation to the top of the list (the API has no endpoint for it).
+  const touchConversation = useCallback(
+    (id: number, timestamp: number) =>
+      setData(prev => prev?.map(c => (c.id === id ? { ...c, lastMessageTimestamp: Math.max(c.lastMessageTimestamp, timestamp) } : c))),
+    [setData]
+  )
 
   const value = useMemo<ConversationsValue>(
     () => ({
@@ -26,8 +34,9 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       reload,
+      touchConversation,
     }),
-    [userId, data, loading, error, reload]
+    [userId, data, loading, error, reload, touchConversation]
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

@@ -1,0 +1,204 @@
+.header {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  background: #eee;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.headerMain {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.back {
+  display: none;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+}
+
+.who {
+  margin: 0;
+  font-size: 1.05rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Focus is moved here on purpose when a conversation opens (screen readers announce it); no ring on a non-control. */
+.who:focus { outline: none; }
+.last { font-size: 0.8rem; text-align: right; }
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.thread {
+  list-style: none;
+  margin: auto 0 0;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.day {
+  align-self: center;
+  margin: 0.5rem 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: min(75%, 480px);
+}
+
+.mine { align-self: flex-end; align-items: flex-end; }
+
+.author,
+.meta { margin: 0 0.5rem; font-size: 0.75rem; color: var(--muted); }
+.author { margin-bottom: 0.15rem; }
+.meta { margin-top: 0.15rem; }
+
+.bubble {
+  margin: 0;
+  padding: 0.65rem 1rem;
+  border-radius: 20px;
+  background: var(--bubble-other);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.mine .bubble { background: var(--bubble-me); color: #fff; }
+.failed .bubble { background: #fdecea; color: var(--danger); border: 1px solid var(--danger); }
+
+.failedActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.2rem 0.5rem 0;
+  font-size: 0.8rem;
+  color: var(--danger);
+}
+
+.linkBtn {
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* Composer: one pill holding the emoji button, the field and the send button (as in the sketches). */
+.form {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid #767676;
+  border-radius: 28px;
+  background: var(--surface);
+}
+
+.composer:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 140px;
+  padding: 0.7rem 0.5rem;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  font: inherit;
+  line-height: 1.3;
+}
+
+.iconBtn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.iconBtn:hover { background: var(--bg); }
+.send { background: var(--brand); color: #fff; }
+.send:hover { background: var(--brand-dark); }
+.send[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+
+.hint,
+.counter { margin: 0; font-size: 0.75rem; color: var(--muted); }
+.counter { justify-self: end; }
+
+.counterWarn,
+.notice { color: var(--danger); font-weight: 600; }
+.notice { margin: 0; font-size: 0.85rem; }
+
+@media (max-width: 767px) {
+  .header {
+    flex-wrap: wrap;
+    gap: 0;
+    min-height: 86px;
+    align-content: center;
+  }
+  .headerMain { flex: 1 1 100%; }
+  .last {
+    flex: 1 1 100%;
+    padding-left: 44px;
+    text-align: left;
+    font-weight: 400;
+  }
+  .back { display: grid; }
+  .row { max-width: 88%; }
+}
+
+/* On touch / small screens the keyboard hint is for screen readers only. */
+@media (max-width: 767px), (hover: none) {
+  .hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (forced-colors: active) {
+  .bubble,
+  .composer,
+  .iconBtn { border: 1px solid CanvasText; }
+  .mine .bubble { border-width: 3px; }
+}

@@ -1,0 +1,52 @@
+import { Fragment } from 'react'
+import styles from '../styles/Conversation.module.css'
+import type { Message } from '../types/message'
+import { formatDayLabel, formatTime, isSameDayTs } from '../utils/format'
+
+// A message the user just wrote and that the server has not confirmed yet (or failed to send).
+export interface Pending {
+  tempId: number
+  body: string
+  timestamp: number
+  failed: boolean
+}
+
+export type ThreadItem = Message & { pending?: Pending }
+
+interface Props {
+  items: ThreadItem[]
+  userId: number
+  otherName: string
+  onRetry: (item: Pending) => void
+  onDiscard: (tempId: number) => void
+}
+
+export function MessageThread({ items, userId, otherName, onRetry, onDiscard }: Props) {
+  return (
+    <ul className={styles.thread}>
+      {items.length === 0 && <li className={styles.day}>Aucun message. Dites bonjour !</li>}
+      {items.map((m, i) => {
+        const mine = m.authorId === userId
+        return (
+          <Fragment key={m.id}>
+            {(i === 0 || !isSameDayTs(items[i - 1].timestamp, m.timestamp)) && <li className={styles.day}>{formatDayLabel(m.timestamp)}</li>}
+            <li className={[styles.row, mine && styles.mine, m.pending?.failed && styles.failed].filter(Boolean).join(' ')}>
+              {/* Always in the accessibility tree, so a screen reader hears who wrote each message. */}
+              <span className={mine ? 'sr-only' : styles.author}>{mine ? 'Vous' : otherName}</span>
+              <p className={styles.bubble}>{m.body}</p>
+              {m.pending?.failed ? (
+                <span className={styles.failedActions} role="alert">
+                  Échec de l’envoi.
+                  <button className={styles.linkBtn} onClick={() => onRetry(m.pending!)}>Réessayer</button>
+                  <button className={styles.linkBtn} onClick={() => onDiscard(m.id)}>Supprimer</button>
+                </span>
+              ) : (
+                <span className={styles.meta}>{m.pending ? 'Envoi…' : formatTime(m.timestamp)}</span>
+              )}
+            </li>
+          </Fragment>
+        )
+      })}
+    </ul>
+  )
+}
