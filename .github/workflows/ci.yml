@@ -1,19 +1,87 @@
 name: CI
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch/PR cancels the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   verify:
+    name: Lint, types, unit tests, build (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run test:ci
-      - run: npm run build
+      - name: Lint (ESLint + jsx-a11y)
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests with coverage thresholds
+        run: npm run test:ci
+      - name: Production build
+        run: npm run build
+      - name: Bundle size budget
+        run: npm run check:bundle
+      - name: Dependency audit (production, critical)
+        run: npm run audit:prod
+      - name: Upload coverage
+        if: matrix.node == 22
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage
+          retention-days: 7
+
+  e2e:
+    name: End-to-end, accessibility, performance budgets
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Chrome version (preinstalled on GitHub runners)
+        run: google-chrome --version
+      # Builds the app, serves it with a throw-away copy of the seed database (own ports), then runs:
+      # Playwright (user journeys, failure handling, security, axe in every state), the Chrome audits and the smoke test.
+      - name: E2E + accessibility audits + smoke test
+        run: npm run test:e2e:full
+        env:
+          CI: 'true'
+      - name: Lighthouse budgets (performance, accessibility, best practices)
+        run: npm run test:lighthouse
+        env:
+          E2E_SKIP_BUILD: '1'
+          LIGHTHOUSE_OUT: lighthouse-reports
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-reports
+          path: |
+            playwright-report
+            test-results
+            lighthouse-reports
+          retention-days: 7
+          if-no-files-found: ignore

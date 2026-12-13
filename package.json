@@ -15,6 +15,9 @@
     "check:bundle": "node scripts/check-bundle-size.mjs",
     "test:ci": "jest --ci --coverage --maxWorkers=2",
     "test:e2e": "node scripts/with-servers.mjs npx playwright test",
+    "test:e2e:full": "node scripts/with-servers.mjs sh -c 'npx playwright test && node scripts/smoke.mjs \"$BASE_URL\" \"$API_URL\"'",
+    "test:lighthouse": "node scripts/with-servers.mjs node scripts/lighthouse-audit.mjs",
+    "smoke": "node scripts/smoke.mjs",
     "lint:fix": "eslint . --fix",
     "audit:prod": "npm audit --omit=dev --audit-level=critical"
   },

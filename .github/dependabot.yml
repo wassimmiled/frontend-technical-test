@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      # React 19.1+ adds ~11 KB gzip to every page; stay on 19.0.x patches (the bundle budget in CI enforces this).
+      - dependency-name: react
+        update-types: [version-update:semver-minor]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-minor]
+    groups:
+      dev-dependencies:
+        dependency-type: development
+      next-and-react:
+        patterns: [next, react, react-dom, eslint-config-next]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

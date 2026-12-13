@@ -1,0 +1,26 @@
+name: Post-deployment smoke test
+
+# Run after a deployment (manually, or from your deploy pipeline with `gh workflow run smoke.yml -f ...`).
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: Deployed app URL (e.g. https://messages.example.com)
+        required: true
+      api_url:
+        description: API URL (optional)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/smoke.mjs "${{ inputs.app_url }}" "${{ inputs.api_url }}"
