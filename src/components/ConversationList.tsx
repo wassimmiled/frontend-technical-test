@@ -39,6 +39,7 @@ export function ConversationList({ activeId, asH1 = true }: { activeId?: number 
     <>
       <div className={styles.header}>
         <Title className={styles.title}>Messages</Title>
+        <Link href="/new" className={`btn ${styles.newLink}`}>Nouveau</Link>
       </div>
       {loading ? (
         <ul className={styles.list} aria-busy="true" aria-label="Chargement des conversations">

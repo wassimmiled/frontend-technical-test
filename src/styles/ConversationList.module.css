@@ -9,6 +9,14 @@
 
 .title { margin: 0; font-size: 1.25rem; }
 
+.newLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.9rem;
+}
+
 .list {
   list-style: none;
   margin: 0;
@@ -54,4 +62,23 @@
 @media (forced-colors: active) {
   .item { border: 1px solid CanvasText; }
   .active { outline: 3px solid Highlight; outline-offset: -3px; }
+}
+
+/* "New conversation" screen. */
+.panel {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.panel .list { padding: 0; }
+
+button.item {
+  width: 100%;
+  background: var(--surface);
+  font: inherit;
+  text-align: left;
 }

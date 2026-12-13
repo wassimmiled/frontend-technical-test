@@ -11,6 +11,7 @@ interface ConversationsValue {
   loading: boolean
   error?: ApiError
   reload: () => void
+  addConversation: (conv: Conversation) => void
   touchConversation: (id: number, timestamp: number) => void
 }
 
@@ -20,6 +21,10 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
   const userId = getLoggedUserId()
   const { data, loading, error, reload, setData } = useAsync(signal => getConversations(userId, signal), [userId])
 
+  const addConversation = useCallback(
+    (conv: Conversation) => setData(prev => [...(prev ?? []).filter(c => c.id !== conv.id), conv]),
+    [setData]
+  )
   // Sending a message moves its conversation to the top of the list (the API has no endpoint for it).
   const touchConversation = useCallback(
     (id: number, timestamp: number) =>
@@ -34,9 +39,10 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       reload,
+      addConversation,
       touchConversation,
     }),
-    [userId, data, loading, error, reload, touchConversation]
+    [userId, data, loading, error, reload, addConversation, touchConversation]
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
