@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { getMessages } from '../lib/api'
 import type { Message } from '../types/message'
 
+// Base delay between two polls; doubled (up to 3 times) after errors.
 const POLL_MS = 15_000
 
 // Gentle polling for new messages: jittered, paused while the tab is hidden or offline, exponential backoff on
@@ -18,6 +19,7 @@ export function useMessagePolling(conversationId: number, onFresh: (messages: Me
     const delay = () => Math.min(60_000, POLL_MS * 2 ** failures) * (0.8 + Math.random() * 0.4)
     const schedule = (ms: number) => (timer = setTimeout(tick, ms))
 
+    // One poll: skipped while hidden or offline, otherwise fetches and hands the messages to the caller.
     async function tick() {
       if (stopped) return
       if (document.visibilityState !== 'visible' || !navigator.onLine) return schedule(delay())
@@ -30,6 +32,7 @@ export function useMessagePolling(conversationId: number, onFresh: (messages: Me
       }
       if (!stopped) schedule(delay())
     }
+    // Back on the tab: poll soon (with a little jitter) instead of waiting for the next slot.
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
       clearTimeout(timer)

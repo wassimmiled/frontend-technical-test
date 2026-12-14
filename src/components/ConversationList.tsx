@@ -10,6 +10,7 @@ import { Avatar } from './Avatar'
 import { ConversationTable } from './ConversationTable'
 import { ErrorState } from './StateMessage'
 
+// The list can be shown as cards or as a table; the choice is remembered in localStorage.
 type ViewMode = 'cards' | 'table'
 const VIEW_KEY = 'conversation-view'
 
@@ -34,6 +35,7 @@ function useViewMode(): [ViewMode, (v: ViewMode) => void] {
   return [view, update]
 }
 
+// One conversation card. Memoised so a new message elsewhere does not re-render every card.
 const Item = memo(function Item({ conv, userId, active }: { conv: Conversation; userId: number; active: boolean }) {
   const other = getInterlocutor(conv, userId)
   return (
@@ -54,6 +56,8 @@ const Item = memo(function Item({ conv, userId, active }: { conv: Conversation; 
   )
 })
 
+// The sidebar / home screen: title, "Nouveau" link, view switch, then loading, error, empty, cards or table.
+// asH1 is false when another pane owns the page's h1.
 export function ConversationList({ activeId, asH1 = true }: { activeId?: number | null; asH1?: boolean }) {
   const Title = asH1 ? 'h1' : 'p'
   const [view, setView] = useViewMode()

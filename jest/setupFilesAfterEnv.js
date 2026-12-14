@@ -2,6 +2,7 @@ import '@testing-library/jest-dom'
 import { toHaveNoViolations } from 'jest-axe'
 import { resetCircuitBreaker } from '../src/lib/http'
 
+// jest-axe matcher, and a closed circuit breaker before each test (it is module state).
 expect.extend(toHaveNoViolations)
 beforeEach(() => resetCircuitBreaker())
 

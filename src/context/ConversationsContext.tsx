@@ -17,10 +17,12 @@ interface ConversationsValue {
 
 const Ctx = createContext<ConversationsValue | null>(null)
 
+// Loads the conversation list once and shares it (list, thread header and /new all read it).
 export function ConversationsProvider({ children }: { children: ReactNode }) {
   const userId = getLoggedUserId()
   const { data, loading, error, reload, setData } = useAsync(signal => getConversations(userId, signal), [userId])
 
+  // A conversation created in /new appears in the list without a refetch.
   const addConversation = useCallback(
     (conv: Conversation) => setData(prev => [...(prev ?? []).filter(c => c.id !== conv.id), conv]),
     [setData]
@@ -35,6 +37,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ConversationsValue>(
     () => ({
       userId,
+      // Most recent first.
       conversations: [...(data ?? [])].sort((a, b) => b.lastMessageTimestamp - a.lastMessageTimestamp),
       loading,
       error,

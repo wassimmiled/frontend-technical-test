@@ -1,3 +1,4 @@
+// Limits shared with the API middleware (src/server/middleware/conversations.js): keep both in sync.
 export const MAX_MESSAGE_LENGTH = 1000
 export const MAX_MESSAGE_LINES = 20
 
@@ -10,6 +11,7 @@ export type MessageValidation =
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g
 const INVISIBLE_CHARS = /[\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g
 
+// Cleans user text before it is sent or rendered: normalised, no control or invisible characters, tidy newlines.
 export function sanitizeMessage(raw: string): string {
   return raw
     .normalize('NFC')
@@ -21,6 +23,7 @@ export function sanitizeMessage(raw: string): string {
     .trim()
 }
 
+// Sanitises, then checks the limits. Returns the clean body or the reason it is refused.
 export function validateMessage(raw: string): MessageValidation {
   const body = sanitizeMessage(raw)
   if (!body) return { ok: false, reason: 'empty' }
@@ -29,5 +32,6 @@ export function validateMessage(raw: string): MessageValidation {
   return { ok: true, body }
 }
 
+// Reads a route id: digits only (max 9), else null. Stops "1abc", "-1" or huge numbers reaching the API.
 export const parseId = (raw: string | string[] | undefined): number | null =>
   typeof raw === 'string' && /^\d{1,9}$/.test(raw) ? Number(raw) : null

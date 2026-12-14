@@ -13,6 +13,7 @@ export function getRecentEmojis(): string[] {
   }
 }
 
+// Puts an emoji first in the recent list (no duplicates, capped).
 export function addRecentEmoji(emoji: string): void {
   if (!isKnownEmoji(emoji)) return
   try {

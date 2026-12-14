@@ -3,6 +3,7 @@ import { CATEGORIES, EMOJIS, searchEmojis, type EmojiOption } from '../utils/emo
 import { getRecentEmojis } from '../utils/recentEmojis'
 import styles from '../styles/EmojiPicker.module.css'
 
+// Accessible emoji popover: search, category tabs (plus "Récents"), arrow-key grid, Escape and outside click close it.
 interface Props {
   id: string
   onPick: (emoji: string) => void
@@ -19,12 +20,14 @@ export function EmojiPicker({ id, onPick, onClose, anchor }: Props) {
   const [category, setCategory] = useState(recent.length ? RECENT_ID : CATEGORIES[0].id)
   const [query, setQuery] = useState('')
 
+  // "Récents" tab only when there are recent emojis.
   const tabs = useMemo(
     () => [...(recent.length ? [{ id: RECENT_ID, label: 'Récents', icon: '🕒' }] : []), ...CATEGORIES],
     [recent]
   )
 
   const searching = query.trim().length > 0
+  // What the grid shows: search results, else the recent emojis, else the chosen category.
   const visible: EmojiOption[] = useMemo(() => {
     if (searching) return searchEmojis(query)
     if (category === RECENT_ID) return recent.map(r => EMOJIS.find(o => o.emoji === r)).filter((o): o is EmojiOption => !!o)
@@ -32,6 +35,7 @@ export function EmojiPicker({ id, onPick, onClose, anchor }: Props) {
   }, [searching, query, category, recent])
   const heading = searching ? `Résultats pour « ${query.trim()} »` : tabs.find(t => t.id === category)?.label
 
+  // On open: focus the first emoji. While open: Escape and a click outside (not on the toggle button) close it.
   useEffect(() => {
     gridRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
     const onKey = (e: KeyboardEvent) => {

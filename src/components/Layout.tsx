@@ -3,7 +3,7 @@ import styles from '../styles/Layout.module.css'
 import { ConversationList } from './ConversationList'
 import { ErrorBoundary } from './ErrorBoundary'
 
-// Desktop: list + content side by side. Mobile: one pane at a time.
+// Page shell. Desktop: list + content side by side. Mobile: one pane at a time.
 // The visible pane always carries the <main> landmark (and the h1): when no conversation is open the
 // list is the main content, otherwise the list is a <nav> and the conversation is <main>.
 export function Layout({ activeId, hasContent, children }: { activeId?: number | null; hasContent: boolean; children?: ReactNode }) {

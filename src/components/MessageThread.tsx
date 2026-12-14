@@ -4,10 +4,12 @@ import styles from '../styles/Conversation.module.css'
 import type { Message } from '../types/message'
 import { formatDayLabel, formatTime, isSameDayTs } from '../utils/format'
 
+// Number of messages rendered at first, and added by each "Afficher les messages précédents".
 export const PAGE_SIZE = 100
 const RECENT_ROWS = 30 // older rows may skip rendering (content-visibility); recent ones never, to avoid layout shifts
 const GROUP_WINDOW_S = 300
 
+// A stored message, or one still being sent (then `pending` is set).
 export type ThreadItem = Message & { pending?: Pending }
 
 // Consecutive messages from one person within 5 minutes read as one block: author and time are shown once.
@@ -24,6 +26,7 @@ interface Props {
   onDiscard: (tempId: number) => void
 }
 
+// The list of messages: day separators, grouping by author, and the failed-send actions. Pure rendering.
 export function MessageThread({ items, userId, otherName, hiddenCount, onShowEarlier, onRetry, onDiscard }: Props) {
   return (
     <ul className={styles.thread}>

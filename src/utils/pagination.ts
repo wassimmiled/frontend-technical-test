@@ -1,3 +1,4 @@
+// Rows per page offered in the table view.
 export const PAGE_SIZES = [5, 10, 20] as const
 
 export interface Page<T> {

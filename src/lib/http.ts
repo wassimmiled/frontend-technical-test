@@ -8,6 +8,7 @@ const MAX_RESPONSE_CHARS = 2_000_000
 const BREAKER_THRESHOLD = 5
 const BREAKER_COOLDOWN_MS = 10_000
 
+// What went wrong, in terms the UI can act on (it picks the screen and the wording from this).
 export type ApiErrorKind =
   | 'network'
   | 'timeout'
@@ -18,6 +19,7 @@ export type ApiErrorKind =
   | 'not-found'
   | 'invalid-response'
 
+// The only error type the data layer throws. `retryable` marks failures worth trying again.
 export class ApiError extends Error {
   constructor(public kind: ApiErrorKind, public status?: number, public retryAfterMs?: number) {
     super(`API error: ${kind}${status ? ` (${status})` : ''}`)
@@ -29,6 +31,7 @@ export class ApiError extends Error {
   }
 }
 
+// Anything thrown becomes an ApiError (unknown errors are treated as network problems).
 export const toApiError = (err: unknown): ApiError =>
   err instanceof ApiError ? err : new ApiError('network')
 
@@ -41,8 +44,10 @@ export const resetCircuitBreaker = () => {
   consecutiveFailures = 0
   openUntil = 0
 }
+// Only failures that say the backend is unhealthy count (a 4xx or 404 is the caller's problem).
 const breakerCounts = (err: ApiError) => err.kind === 'network' || err.kind === 'timeout' || err.kind === 'server'
 
+// Waits, but stops at once if the caller aborts.
 const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     const id = setTimeout(resolve, ms)
@@ -70,6 +75,7 @@ function takeEarlyFetch(path: string): Promise<Response> | undefined {
   return Date.now() - entry.at < 10_000 ? entry.promise : undefined
 }
 
+// Turns an HTTP status into the matching ApiError (nothing happens on success).
 function assertOk(res: Response): void {
   if (res.status === 404) throw new ApiError('not-found', 404)
   if (res.status === 429) {
@@ -80,6 +86,7 @@ function assertOk(res: Response): void {
   if (!res.ok) throw new ApiError('client', res.status)
 }
 
+// Reads the body as JSON, refusing oversized or malformed ones.
 async function readJson(res: Response): Promise<unknown> {
   try {
     const text = await res.text()
@@ -90,6 +97,7 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
+// One request: breaker check, 8 s timeout, early-fetch pickup, status check, JSON, breaker bookkeeping.
 async function attempt(path: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
   if (Date.now() < openUntil) throw new ApiError('unavailable', 503)
 
@@ -121,7 +129,7 @@ async function attempt(path: string, init: RequestInit, signal?: AbortSignal): P
   }
 }
 
-// Only idempotent GETs are retried automatically. POSTs are never auto-retried; the caller retries with the same
+// Public entry point of the transport. Only idempotent GETs are retried automatically. POSTs are never auto-retried; the caller retries with the same
 // idempotency key (clientId), which the server uses to de-duplicate.
 export async function request(
   path: string,

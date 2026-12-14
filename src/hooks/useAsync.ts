@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { toApiError, type ApiError } from '../lib/http'
 
+// What a screen needs to render a request: data, a typed error, or loading.
 interface State<T> {
   data?: T
   error?: ApiError
@@ -13,11 +14,13 @@ const FRESH_MS = 5000
 const cache = new Map<string, { value: unknown; at: number }>()
 const inflight = new Map<string, Promise<unknown>>()
 
+// Inserts at the end (most recent) and evicts the oldest entry beyond the limit.
 const cacheSet = (key: string, value: unknown) => {
   cache.delete(key)
   cache.set(key, { value, at: Date.now() })
   if (cache.size > MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value as string)
 }
+// Fresh = loaded less than FRESH_MS ago: shown as is, no new request.
 const isFresh = (key: string) => Date.now() - (cache.get(key)?.at ?? 0) < FRESH_MS
 
 // Lets late results (e.g. a message that finished sending after the user left the screen) still reach the cache.
@@ -26,6 +29,7 @@ export function updateAsyncCache<T>(key: string, update: (prev: T | undefined) =
   cacheSet(key, update(cache.get(key)!.value as T))
 }
 
+// Test helper: forget everything.
 export const clearAsyncCache = () => {
   cache.clear()
   inflight.clear()
@@ -46,10 +50,13 @@ function dedupe<T>(key: string, fn: (signal: AbortSignal) => Promise<T>): Promis
   return p
 }
 
+// Warms the cache ahead of a navigation; errors are ignored (the real load will report them).
 export function prefetch<T>(key: string, fn: (signal: AbortSignal) => Promise<T>): void {
   if (!isFresh(key)) dedupe(key, fn).catch(() => {})
 }
 
+// Runs a request for a component: instant render from the cache when possible (stale-while-revalidate), aborts on
+// unmount, and exposes reload() and setData() for optimistic updates.
 export function useAsync<T>(
   fn: (signal: AbortSignal) => Promise<T>,
   deps: unknown[],
@@ -89,6 +96,7 @@ export function useAsync<T>(
     return () => window.removeEventListener('online', retry)
   }, [failed])
 
+  // reload re-runs the request; setData changes the shown data and keeps the cache in step.
   const reload = useCallback(() => setNonce(n => n + 1), [])
   const setData = useCallback<Dispatch<SetStateAction<T | undefined>>>(
     update =>

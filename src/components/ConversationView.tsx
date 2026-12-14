@@ -27,6 +27,8 @@ const merge = (prev: Message[] = [], added: Message[]) => {
 
 const truncate = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text)
 
+// One open conversation: header, message thread, composer. It only wires the hooks together:
+// sending (useSendQueue), live updates (useMessagePolling), scrolling and announcements.
 export function ConversationView({ conversation }: { conversation: Conversation }) {
   const { userId, touchConversation } = useConversations()
   const other = getInterlocutor(conversation, userId)
@@ -61,9 +63,11 @@ export function ConversationView({ conversation }: { conversation: Conversation 
     },
   })
 
+  // Oldest first (ties broken by id).
   const messages = useMemo(() => [...(data ?? [])].sort((a, b) => a.timestamp - b.timestamp || a.id - b.id), [data])
   const thread = useThreadScroll(messages.length + queue.pending.length, loading)
 
+  // Every 15 s: add messages we don't have yet and tell the user about the ones from the other person.
   useMessagePolling(conversation.id, fresh => {
     const known = new Set((dataRef.current ?? []).map(m => m.id))
     const incoming = dataRef.current ? fresh.filter(m => !known.has(m.id)) : [] // not loaded yet: nothing to compare with
@@ -76,6 +80,7 @@ export function ConversationView({ conversation }: { conversation: Conversation 
     noteTabUnread(fromOthers.length)
   })
 
+  // Only the latest `visible` messages are rendered; older ones load on request. Pending messages go last.
   const hiddenCount = Math.max(0, messages.length - visible)
   const stored = new Set(messages.map(m => m.clientId).filter(Boolean)) // hide optimistic copies the poll already returned
   const items: ThreadItem[] = [

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import styles from '../styles/State.module.css'
 
+// Banner (in the page flow, so it never overlaps content) shown while the browser is offline.
 export function OfflineBanner() {
   const [online, setOnline] = useState(true)
 

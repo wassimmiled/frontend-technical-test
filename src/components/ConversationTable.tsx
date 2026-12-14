@@ -9,6 +9,7 @@ import { normalizeText } from '../utils/text'
 import styles from '../styles/ConversationTable.module.css'
 import { Avatar } from './Avatar'
 
+// Table view of the list: search, sortable columns and pagination, all client-side.
 type SortKey = 'name' | 'date'
 type Dir = 'asc' | 'desc'
 
@@ -24,8 +25,10 @@ export function ConversationTable({ conversations, userId, activeId }: Props) {
   const [pageSize, setPageSize] = useState<number>(10)
   const [page, setPage] = useState(1)
 
+  // Pair each conversation with the other person once.
   const rows = useMemo(() => conversations.map(conv => ({ conv, other: getInterlocutor(conv, userId) })), [conversations, userId])
 
+  // Search, then sort (ties broken by id so the order is stable).
   const filtered = useMemo(() => {
     const q = normalizeText(query)
     const list = q ? rows.filter(r => normalizeText(r.other.nickname).includes(q)) : rows.slice()
@@ -41,6 +44,7 @@ export function ConversationTable({ conversations, userId, activeId }: Props) {
 
   const view = paginate(filtered, page, pageSize)
 
+  // Same column again flips the direction; a new column starts ascending for names, descending for dates.
   const toggleSort = (key: SortKey) => {
     setSort(s => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' ? 'asc' : 'desc' }))
     setPage(1)

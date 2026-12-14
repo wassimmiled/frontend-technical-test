@@ -1,5 +1,6 @@
 import { normalizeText as normalize } from './text'
 
+// One emoji and its French accessible name (used as aria-label and for searching).
 export interface EmojiOption {
   emoji: string
   label: string
@@ -16,6 +17,7 @@ export interface EmojiCategory {
 const parse = (list: string): EmojiOption[] =>
   list.trim().split(/,\s*/).map(item => ({ emoji: item.slice(0, item.indexOf(' ')), label: item.slice(item.indexOf(' ') + 1).trim() }))
 
+// The picker's tabs. Names must not contain commas (see parse).
 export const CATEGORIES: EmojiCategory[] = [
   { id: 'faces', label: 'Visages', icon: '😀', emojis: parse(`
     😀 Sourire, 😃 Grand sourire, 😄 Sourire joyeux, 😁 Sourire épanoui, 😆 Rire, 😅 Soulagé,
@@ -54,10 +56,12 @@ export const CATEGORIES: EmojiCategory[] = [
   `) },
 ]
 
+// Every emoji, flat. KNOWN is the allow-list used to validate what comes back from localStorage.
 export const EMOJIS: EmojiOption[] = CATEGORIES.flatMap(c => c.emojis)
 const KNOWN = new Set(EMOJIS.map(o => o.emoji))
 export const isKnownEmoji = (value: unknown): value is string => typeof value === 'string' && KNOWN.has(value)
 
+// Emojis whose name contains the query (accent and case insensitive). Empty query: nothing.
 export function searchEmojis(query: string): EmojiOption[] {
   const q = normalize(query)
   if (!q) return []

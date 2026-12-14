@@ -10,6 +10,7 @@ interface Props {
   resetKey?: string
 }
 
+// Catches a render crash. `inline` confines it to one pane; `resetKey` changing (e.g. navigation) tries again.
 export class ErrorBoundary extends Component<Props, { failed: boolean; key?: string }> {
   state = { failed: false, key: this.props.resetKey }
 

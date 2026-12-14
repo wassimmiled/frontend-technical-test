@@ -13,6 +13,7 @@ import { Avatar } from './Avatar'
 import { PaneHeader } from './PaneHeader'
 import { ErrorState } from './StateMessage'
 
+// "/new": search a user and open a conversation with them (an existing one is reused, never duplicated).
 export function NewConversation() {
   const router = useRouter()
   const { userId, conversations, addConversation } = useConversations()
@@ -20,14 +21,16 @@ export function NewConversation() {
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
   const [failed, setFailed] = useState(false)
-  const lock = useRef(false)
+  const lock = useRef(false) // blocks a double click from creating two conversations
 
+  // Everyone except the logged user, filtered by the search text.
   const me = users?.find(u => u.id === userId)
   const candidates = useMemo(
     () => (users ?? []).filter(u => u.id !== userId && normalizeText(u.nickname).includes(normalizeText(query))),
     [users, userId, query]
   )
 
+  // Opens the existing conversation with this person, or creates one and opens it.
   const start = async (recipient: { id: number; nickname: string }) => {
     if (lock.current) return
     lock.current = true

@@ -8,8 +8,10 @@ import { API_URL } from '../lib/http'
 import { installErrorReporting, report } from '../lib/telemetry'
 import '../styles/globals.css'
 
+// Next.js calls this with each Web Vital (LCP, CLS...); sent only if telemetry is configured.
 export const reportWebVitals = ({ name, value }: NextWebVitalsMetric) => report('vital', { name, value: Math.round(value) })
 
+// Wraps every page: crash protection, offline banner and the shared conversation list.
 export default function App({ Component, pageProps }: AppProps) {
   useEffect(installErrorReporting, [])
   return (

@@ -11,6 +11,7 @@ const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g
 const INVISIBLE_CHARS = /[\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g
 const CLIENT_ID = /^[A-Za-z0-9_-]{8,64}$/
 
+// Same cleaning as the client (src/utils/messages.ts): the server never trusts what the browser already did.
 const sanitize = text =>
   text
     .normalize('NFC')
@@ -21,9 +22,11 @@ const sanitize = text =>
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 
+// A positive integer id (rejects NaN, 0, negatives, floats and strings).
 const isId = n => Number.isSafeInteger(n) && n > 0
 const isPlainObject = v => typeof v === 'object' && v !== null && !Array.isArray(v)
 
+// The cleaned fields of a new message, or the reason it is refused.
 function checkMessage(raw) {
   if (!isPlainObject(raw)) return { error: 'Invalid body' }
   const { body, authorId, clientId } = raw
@@ -37,6 +40,8 @@ function checkMessage(raw) {
   return { text, authorId, clientId }
 }
 
+// Builds the middleware. Every dependency (db file, clock, rate limits, failure rate) is injectable so the unit
+// tests can drive it without a server.
 function createMiddleware({
   dbPath = process.env.DB_PATH || path.join(__dirname, '..', 'db.json'),
   now = Date.now,
@@ -49,8 +54,8 @@ function createMiddleware({
 } = {}) {
   // Read on every request: a static require() would hide data created after startup
   const readDb = () => JSON.parse(fs.readFileSync(dbPath, 'utf8'))
-  const inFlight = new Set()
-  const hits = new Map()
+  const inFlight = new Set() // (conversation, clientId) pairs being stored right now
+  const hits = new Map() // rate limit counters per IP and kind
 
   // Fixed-window limiter per IP and kind (read/write); bounded so it can't be used to exhaust memory.
   function limited(req, res) {
@@ -73,8 +78,11 @@ function createMiddleware({
     return false
   }
 
+  // JSON error answer.
   const bad = (res, status, error) => res.status(status).json({ error })
 
+  // POST /messages/:id. Validates, checks the author belongs to the conversation, de-duplicates by clientId, then
+  // passes a whitelisted body (with a server timestamp) on to json-server, which stores it.
   function postMessage(req, res, next) {
     const conversationId = Number(req.query.conversationId)
     if (!isId(conversationId)) return bad(res, 400, 'Invalid conversation id')
@@ -102,6 +110,8 @@ function createMiddleware({
     next()
   }
 
+  // POST /conversations/:id. Reuses an existing conversation between the two users, else creates one with
+  // nicknames taken from the users table.
   function postConversation(req, res, next) {
     const senderId = Number(req.query.senderId)
     if (!isId(senderId)) return bad(res, 400, 'Invalid sender id')
@@ -131,17 +141,21 @@ function createMiddleware({
     next()
   }
 
+  // Removes the `token` field from any user object in a response, however deeply nested in arrays.
   const stripTokens = data =>
     Array.isArray(data) ? data.map(stripTokens) : isPlainObject(data) ? Object.fromEntries(Object.entries(data).filter(([k]) => k !== 'token')) : data
 
+  // GET /users: same answer without tokens.
   function publicUsers(req, res, next) {
     const original = res.jsonp.bind(res)
     res.jsonp = data => original(stripTokens(data))
     next()
   }
 
+  // "METHOD /path" -> handler.
   const routes = { 'POST /messages': postMessage, 'POST /conversations': postConversation, 'GET /users': publicUsers, 'GET /user': publicUsers }
 
+  // Order: security header, simulated failures, rate limit, blocked methods, route handlers, own conversations query.
   return function middleware(req, res, next) {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     if (req.method === 'OPTIONS') return next()
@@ -165,6 +179,7 @@ function createMiddleware({
   }
 }
 
+// The default instance json-server loads; createMiddleware stays reachable for tests.
 const middleware = createMiddleware()
 middleware.createMiddleware = createMiddleware
 module.exports = middleware

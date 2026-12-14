@@ -6,6 +6,7 @@ import type { Message } from '../types/message'
 import { nowTs } from '../utils/format'
 import { createRateLimiter } from '../utils/rateLimiter'
 
+// A message the user wrote that the server has not confirmed yet (shown in the thread right away).
 export interface Pending {
   tempId: number
   clientId: string // idempotency key, stable across retries
@@ -18,6 +19,7 @@ export interface Pending {
 const MAX_PENDING = 10
 let tempCounter = 0
 
+// Idempotency key for a message; randomUUID when available, a random string otherwise.
 const newClientId = () =>
   typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
@@ -32,8 +34,10 @@ export function useSendQueue({ conversationId, userId, onSent }: { conversationI
   const sent = useRef(onSent)
   sent.current = onSent
 
+  // Updates one pending message in place.
   const patch = (id: number, change: Partial<Pending>) => setPending(p => p.map(x => (x.tempId === id ? { ...x, ...change } : x)))
 
+  // Sends one message. On success it leaves the pending list and is handed to onSent; on failure it stays with a reason.
   const send = useCallback(
     async (item: Pending) => {
       patch(item.tempId, { failed: false })
@@ -48,6 +52,7 @@ export function useSendQueue({ conversationId, userId, onSent }: { conversationI
     [conversationId, userId]
   )
 
+  // Messages are sent one after the other, in the order written.
   const enqueue = useCallback(
     (item: Pending) => {
       queue.current = queue.current.then(() => send(item))
@@ -66,5 +71,6 @@ export function useSendQueue({ conversationId, userId, onSent }: { conversationI
     enqueue(item)
   }
 
+  // retry re-sends with the same clientId, so a message the server already stored is not duplicated.
   return { pending, submit, retry: enqueue, discard: (id: number) => setPending(p => p.filter(x => x.tempId !== id)) }
 }

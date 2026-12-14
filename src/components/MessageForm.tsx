@@ -5,8 +5,10 @@ import { addRecentEmoji } from '../utils/recentEmojis'
 import styles from '../styles/Conversation.module.css'
 import { EmojiPicker } from './EmojiPicker'
 
+// Remaining-character counts that a screen reader announces (not every keystroke).
 const COUNTER_ANNOUNCE_AT = new Set([100, 50, 20, 10, 5, 0])
 
+// What the user reads when validation refuses their text.
 const REFUSAL_TEXT = {
   empty: 'Écrivez un message avant de l’envoyer.',
   'too-long': 'Votre message est trop long.',
@@ -35,6 +37,7 @@ export function MessageForm({ onSend }: { onSend: (body: string) => string | voi
 
   const closePicker = useCallback(() => setPickerOpen(false), [])
 
+  // Inserts the emoji at the caret (or over the selection) and returns the focus to the text field.
   const pickEmoji = (emoji: string) => {
     const input = inputRef.current
     const start = input?.selectionStart ?? value.length
@@ -49,6 +52,7 @@ export function MessageForm({ onSend }: { onSend: (body: string) => string | voi
     input?.focus()
   }
 
+  // Validates, then hands the text to onSend; the field is cleared only if the message was accepted.
   const submit = (e?: FormEvent) => {
     e?.preventDefault()
     if (!validation.ok) {
@@ -65,6 +69,7 @@ export function MessageForm({ onSend }: { onSend: (body: string) => string | voi
     setValue('')
   }
 
+  // Enter sends, Shift+Enter adds a line, and Enter while composing (IME) is left alone.
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()

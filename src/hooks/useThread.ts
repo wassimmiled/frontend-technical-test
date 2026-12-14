@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type UIEvent } from 'react'
 
+// Closer than this to the bottom counts as "following the conversation".
 const NEAR_BOTTOM_PX = 80
 
 // Keeps the thread pinned to the latest message unless the user is reading history; counts what they missed.
@@ -17,17 +18,21 @@ export function useThreadScroll(itemCount: number, loading: boolean) {
   return {
     ref,
     unread,
+    // Tracks whether the user is at the bottom; reaching it clears the unread counter.
     onScroll: (e: UIEvent<HTMLDivElement>) => {
       const el = e.currentTarget
       nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX
       if (nearBottom.current) setUnread(0)
     },
+    // Called when the user sends: their own message must be followed.
     stickToBottom: () => {
       nearBottom.current = true
     },
+    // New messages from the other person count as unread only if the user is not at the bottom.
     noteUnread: (n: number) => {
       if (!nearBottom.current) setUnread(u => u + n)
     },
+    // The "nouveaux messages" button: scroll down and keep the focus in the thread.
     jumpToLatest: () => {
       const el = ref.current
       if (!el) return
