@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { memo, useEffect, useState } from 'react'
 import type { Conversation } from '../types/conversation'
 import { useConversations } from '../context/ConversationsContext'
-import { prefetchMessages } from '../lib/prefetch'
+import { prefetchOnIntent } from '../lib/prefetch'
 import { getInterlocutor } from '../utils/conversation'
 import { formatListDate } from '../utils/format'
 import styles from '../styles/ConversationList.module.css'
@@ -42,9 +42,7 @@ const Item = memo(function Item({ conv, userId, active }: { conv: Conversation; 
         href={`/conversations/${conv.id}`}
         className={`${styles.item} ${active ? styles.active : ''}`}
         aria-current={active ? 'page' : undefined}
-        onPointerEnter={() => prefetchMessages(conv.id)}
-        onFocus={() => prefetchMessages(conv.id)}
-        onTouchStart={() => prefetchMessages(conv.id)}
+        {...prefetchOnIntent(conv.id)}
       >
         <Avatar id={other.id} name={other.nickname} />
         <span className={styles.text}>

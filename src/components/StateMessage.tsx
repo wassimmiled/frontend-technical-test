@@ -24,15 +24,22 @@ function useCountdown(initialMs: number): number {
   return seconds
 }
 
+const COPY = {
+  offline: { icon: '📡', title: 'Connexion impossible', text: 'Nous n’arrivons pas à joindre le serveur. Vérifiez votre connexion : la page se rechargera d’elle-même dès son retour.' },
+  'rate-limited': { icon: '🛠️', title: 'Doucement !', text: 'Vous faites trop de requêtes en peu de temps. Patientez quelques secondes puis réessayez.' },
+  unavailable: { icon: '🛠️', title: 'Un petit souci de notre côté', text: 'Nos serveurs récupèrent après plusieurs erreurs. Le bouton se réactive dans un instant.' },
+  server: { icon: '🛠️', title: 'Un petit souci de notre côté', text: 'Ce n’est pas vous, c’est nous. Nos serveurs sont momentanément indisponibles, réessayez dans un instant.' },
+}
+
 export function ErrorState({ error, onRetry, retryInMs }: { error: ApiError; onRetry: () => void; retryInMs?: number }) {
-  const offline = error.kind === 'network' || error.kind === 'timeout'
+  const copy = error.kind === 'network' || error.kind === 'timeout' ? COPY.offline : COPY[error.kind as 'rate-limited' | 'unavailable'] ?? COPY.server
   const waitMs = retryInMs ?? (error.kind === 'unavailable' ? getBreakerRemainingMs() : error.kind === 'rate-limited' ? error.retryAfterMs ?? 0 : 0)
   const wait = useCountdown(waitMs)
   return (
     <StateMessage
       role="alert"
-      icon={offline ? '📡' : '🛠️'}
-      title={offline ? 'Connexion impossible' : error.kind === 'rate-limited' ? 'Doucement !' : 'Un petit souci de notre côté'}
+      icon={copy.icon}
+      title={copy.title}
       actions={
         <>
           <button
@@ -49,13 +56,7 @@ export function ErrorState({ error, onRetry, retryInMs }: { error: ApiError; onR
         </>
       }
     >
-      {offline
-        ? 'Nous n’arrivons pas à joindre le serveur. Vérifiez votre connexion : la page se rechargera d’elle-même dès son retour.'
-        : error.kind === 'rate-limited'
-          ? 'Vous faites trop de requêtes en peu de temps. Patientez quelques secondes puis réessayez.'
-          : error.kind === 'unavailable'
-            ? 'Nos serveurs récupèrent après plusieurs erreurs. Le bouton se réactive dans un instant.'
-            : 'Ce n’est pas vous, c’est nous. Nos serveurs sont momentanément indisponibles, réessayez dans un instant.'}
+      {copy.text}
     </StateMessage>
   )
 }

@@ -70,6 +70,26 @@ function takeEarlyFetch(path: string): Promise<Response> | undefined {
   return Date.now() - entry.at < 10_000 ? entry.promise : undefined
 }
 
+function assertOk(res: Response): void {
+  if (res.status === 404) throw new ApiError('not-found', 404)
+  if (res.status === 429) {
+    const seconds = Number(res.headers?.get?.('Retry-After'))
+    throw new ApiError('rate-limited', 429, Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds * 1000, MAX_RETRY_AFTER_MS) : undefined)
+  }
+  if (res.status >= 500) throw new ApiError('server', res.status)
+  if (!res.ok) throw new ApiError('client', res.status)
+}
+
+async function readJson(res: Response): Promise<unknown> {
+  try {
+    const text = await res.text()
+    if (text.length > MAX_RESPONSE_CHARS) throw new ApiError('invalid-response', res.status)
+    return JSON.parse(text)
+  } catch (err) {
+    throw err instanceof ApiError ? err : new ApiError('invalid-response', res.status)
+  }
+}
+
 async function attempt(path: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
   if (Date.now() < openUntil) throw new ApiError('unavailable', 503)
 
@@ -83,25 +103,11 @@ async function attempt(path: string, init: RequestInit, signal?: AbortSignal): P
   signal?.addEventListener('abort', onAbort)
 
   try {
+    const live = () => fetch(`${API_URL}${path}`, { ...init, signal: controller.signal })
     const early = init.method === 'GET' ? takeEarlyFetch(path) : undefined
-    const res = early
-      ? await early.catch(() => fetch(`${API_URL}${path}`, { ...init, signal: controller.signal }))
-      : await fetch(`${API_URL}${path}`, { ...init, signal: controller.signal })
-    if (res.status === 404) throw new ApiError('not-found', 404)
-    if (res.status === 429) {
-      const seconds = Number(res.headers?.get?.('Retry-After'))
-      throw new ApiError('rate-limited', 429, Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds * 1000, MAX_RETRY_AFTER_MS) : undefined)
-    }
-    if (res.status >= 500) throw new ApiError('server', res.status)
-    if (!res.ok) throw new ApiError('client', res.status)
-    let data: unknown
-    try {
-      const text = await res.text()
-      if (text.length > MAX_RESPONSE_CHARS) throw new ApiError('invalid-response', res.status)
-      data = JSON.parse(text)
-    } catch (err) {
-      throw err instanceof ApiError ? err : new ApiError('invalid-response', res.status)
-    }
+    const res = await (early ? early.catch(live) : live())
+    assertOk(res)
+    const data = await readJson(res)
     consecutiveFailures = 0
     return data
   } catch (err) {

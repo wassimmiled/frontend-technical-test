@@ -24,6 +24,19 @@ const sanitize = text =>
 const isId = n => Number.isSafeInteger(n) && n > 0
 const isPlainObject = v => typeof v === 'object' && v !== null && !Array.isArray(v)
 
+function checkMessage(raw) {
+  if (!isPlainObject(raw)) return { error: 'Invalid body' }
+  const { body, authorId, clientId } = raw
+  if (typeof body !== 'string') return { error: 'body must be a string' }
+  const text = sanitize(body)
+  if (!text) return { error: 'body must not be empty' }
+  if (text.length > MAX_BODY) return { error: 'body too long' }
+  if (text.split('\n').length > MAX_LINES) return { error: 'too many lines' }
+  if (!isId(authorId)) return { error: 'Invalid authorId' }
+  if (clientId !== undefined && !(typeof clientId === 'string' && CLIENT_ID.test(clientId))) return { error: 'Invalid clientId' }
+  return { text, authorId, clientId }
+}
+
 function createMiddleware({
   dbPath = process.env.DB_PATH || path.join(__dirname, '..', 'db.json'),
   now = Date.now,
@@ -65,16 +78,8 @@ function createMiddleware({
   function postMessage(req, res, next) {
     const conversationId = Number(req.query.conversationId)
     if (!isId(conversationId)) return bad(res, 400, 'Invalid conversation id')
-    if (!isPlainObject(req.body)) return bad(res, 400, 'Invalid body')
-
-    const { body, authorId, clientId } = req.body
-    if (typeof body !== 'string') return bad(res, 400, 'body must be a string')
-    const text = sanitize(body)
-    if (!text) return bad(res, 400, 'body must not be empty')
-    if (text.length > MAX_BODY) return bad(res, 400, 'body too long')
-    if (text.split('\n').length > MAX_LINES) return bad(res, 400, 'too many lines')
-    if (!isId(authorId)) return bad(res, 400, 'Invalid authorId')
-    if (clientId !== undefined && !(typeof clientId === 'string' && CLIENT_ID.test(clientId))) return bad(res, 400, 'Invalid clientId')
+    const { error, text, authorId, clientId } = checkMessage(req.body)
+    if (error) return bad(res, 400, error)
 
     const db = readDb()
     const conversation = (db.conversations || []).find(c => c.id === conversationId)
@@ -129,6 +134,14 @@ function createMiddleware({
   const stripTokens = data =>
     Array.isArray(data) ? data.map(stripTokens) : isPlainObject(data) ? Object.fromEntries(Object.entries(data).filter(([k]) => k !== 'token')) : data
 
+  function publicUsers(req, res, next) {
+    const original = res.jsonp.bind(res)
+    res.jsonp = data => original(stripTokens(data))
+    next()
+  }
+
+  const routes = { 'POST /messages': postMessage, 'POST /conversations': postConversation, 'GET /users': publicUsers, 'GET /user': publicUsers }
+
   return function middleware(req, res, next) {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     if (req.method === 'OPTIONS') return next()
@@ -138,14 +151,8 @@ function createMiddleware({
 
     if (req.method === 'PUT' || req.method === 'PATCH') return bad(res, 405, 'Method not allowed')
 
-    if (req.method === 'POST' && req.path === '/messages') return postMessage(req, res, next)
-    if (req.method === 'POST' && req.path === '/conversations') return postConversation(req, res, next)
-
-    if (req.method === 'GET' && (req.path === '/users' || req.path === '/user')) {
-      const original = res.jsonp.bind(res)
-      res.jsonp = data => original(stripTokens(data))
-      return next()
-    }
+    const route = routes[`${req.method} ${req.path}`]
+    if (route) return route(req, res, next)
 
     // Both conversations where the user is sender or recipient
     if (req.method === 'GET' && /conversations/.test(req.url)) {

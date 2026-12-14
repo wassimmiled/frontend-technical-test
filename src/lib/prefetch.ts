@@ -5,3 +5,8 @@ export const messagesCacheKey = (conversationId: number) => `messages:${conversa
 
 export const prefetchMessages = (conversationId: number) =>
   prefetch(messagesCacheKey(conversationId), signal => getMessages(conversationId, signal))
+
+export const prefetchOnIntent = (conversationId: number) => {
+  const warm = () => prefetchMessages(conversationId)
+  return { onPointerEnter: warm, onFocus: warm, onTouchStart: warm }
+}

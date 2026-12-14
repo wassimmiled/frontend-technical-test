@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-leboncoin frontend technical test: a messaging UI on Next.js 15 (**pages router**), React 19, TypeScript, CSS modules. No runtime deps beyond Next/React: keep it that way. UI text is French. `README.md` is a one-page summary of decisions; `docs/architecture.md` and `docs/accessibility.md` hold the detail (keep them in sync when behaviour changes).
+leboncoin frontend technical test: a messaging UI on Next.js 15 (**pages router**), React 19, TypeScript, CSS modules. No runtime deps beyond Next/React: keep it that way. UI text is French. `README.md` is the original brief; `docs/architecture.md` and `docs/accessibility.md` hold the decisions and the detail (keep them in sync when behaviour changes).
 
 ## Commands
 

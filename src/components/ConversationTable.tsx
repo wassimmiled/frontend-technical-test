@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import { prefetchMessages } from '../lib/prefetch'
+import { prefetchOnIntent } from '../lib/prefetch'
 import type { Conversation } from '../types/conversation'
 import { getInterlocutor } from '../utils/conversation'
 import { formatListDate } from '../utils/format'
@@ -105,9 +105,7 @@ export function ConversationTable({ conversations, userId, activeId }: Props) {
                         href={`/conversations/${conv.id}`}
                         className={styles.rowLink}
                         aria-current={active ? 'page' : undefined}
-                        onPointerEnter={() => prefetchMessages(conv.id)}
-                        onFocus={() => prefetchMessages(conv.id)}
-                        onTouchStart={() => prefetchMessages(conv.id)}
+                        {...prefetchOnIntent(conv.id)}
                       >
                         <Avatar id={other.id} name={other.nickname} size={32} />
                         <span className={styles.name}>{other.nickname}</span>

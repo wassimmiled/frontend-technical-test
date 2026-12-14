@@ -11,11 +11,11 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isStr = (v: unknown): v is string => typeof v === 'string'
 
-export const isConversation = (v: unknown): v is Conversation =>
+const isConversation = (v: unknown): v is Conversation =>
   isObj(v) && isNum(v.id) && isNum(v.senderId) && isNum(v.recipientId) &&
   isStr(v.senderNickname) && isStr(v.recipientNickname) && isNum(v.lastMessageTimestamp)
 
-export const isMessage = (v: unknown): v is Message =>
+const isMessage = (v: unknown): v is Message =>
   isObj(v) && isNum(v.id) && isNum(v.conversationId) && isNum(v.authorId) && isNum(v.timestamp) && isStr(v.body)
 
 // The token returned by /users is deliberately dropped: the UI never needs it.
