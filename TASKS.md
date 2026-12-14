@@ -1,7 +1,7 @@
 # Work done, task by task
 
-Each point of the brief (`docs/instructions.md`) with what was built and how it is tested. Design choices are in
-[architecture.md](architecture.md).
+Each point of the brief (`docs/instructions.md`, also the original `README.md`) with what was built and how it is tested. Design choices are in
+[docs/architecture.md](docs/architecture.md).
 
 ## How testing is managed
 
@@ -95,7 +95,7 @@ Each point of the brief (`docs/instructions.md`) with what was built and how it 
 ### Performance
 - **Done:** no UI or data library; `public/early-fetch.js` starts the API calls while React loads; stale-while-revalidate cache with request sharing; cheap polling (the API's `ETag` makes an unchanged poll a bodyless 304, paused when the tab is hidden); only the latest 100 messages rendered; `content-visibility` on old rows; skeletons with the same geometry as the real screens; cache headers on the public files.
 - **Tested:** Lighthouse budgets on mobile and desktop (performance 99 to 100, mobile LCP about 2 s, CLS 0); bundle budgets per page (97 to 112 KB gzip, CI fails above the limit); `useAsync.spec.tsx` for the cache; early-fetch pickup in `api.spec.ts`; end to end `hidden tabs make no requests`.
-- **Measured and rejected** (worse or no better): lazy-loaded emoji picker, newer React, server rendering. See [architecture.md](architecture.md).
+- **Measured and rejected** (worse or no better): lazy-loaded emoji picker, newer React, server rendering. See [docs/architecture.md](docs/architecture.md).
 
 ### Accessibility (WCAG 2.2 AA)
 - **Done:** one `main` and one `h1` per screen, a skip link, a log region with a single polite announcer, controls of at least 44 px, fields of at least 16 px, visible focus, forced-colors, `prefers-contrast` and reduced-motion support.
