@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { reportError } from '../lib/telemetry'
 import { StateMessage } from './StateMessage'
 
 interface Props {
@@ -22,6 +23,7 @@ export class ErrorBoundary extends Component<Props, { failed: boolean; key?: str
 
   componentDidCatch(error: unknown) {
     console.error(error)
+    reportError(error)
   }
 
   render() {

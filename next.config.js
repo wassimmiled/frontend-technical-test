@@ -1,5 +1,6 @@
 const isProd = process.env.NODE_ENV === 'production'
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3005'
+const telemetryUrl = process.env.NEXT_PUBLIC_TELEMETRY_URL ? ` ${new URL(process.env.NEXT_PUBLIC_TELEMETRY_URL).origin}` : ''
 
 // Content-Security-Policy: only our own scripts/styles, API calls only to our API, no plugins, no framing.
 // Dev mode needs eval + websocket for hot reload; production does not.
@@ -9,7 +10,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  `connect-src 'self' ${apiUrl}${isProd ? '' : ' ws://localhost:* ws://127.0.0.1:*'}`,
+  `connect-src 'self' ${apiUrl}${telemetryUrl}${isProd ? '' : ' ws://localhost:* ws://127.0.0.1:*'}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -37,7 +38,13 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }]
+    // Unfingerprinted files in public/: cached for a while, refreshed in the background (/_next/static is already immutable).
+    const cache = { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      { source: '/favicon.svg', headers: [cache] },
+      { source: '/early-fetch.js', headers: [cache] },
+    ]
   },
 }
 

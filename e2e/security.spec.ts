@@ -22,6 +22,12 @@ test.describe('browser hardening', () => {
     expect(violations).toEqual([])
   })
 
+  test('unfingerprinted public files are cached', async ({ request }) => {
+    for (const file of ['/favicon.svg', '/early-fetch.js']) {
+      expect((await request.get(file)).headers()['cache-control']).toContain('max-age=86400')
+    }
+  })
+
   test('the app cannot be embedded in another site', async ({ page, baseURL }) => {
     await page.goto('about:blank')
     await page.setContent(`<iframe id="f" src="${baseURL}/" width="400" height="300"></iframe>`)
