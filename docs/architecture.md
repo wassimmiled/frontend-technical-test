@@ -39,3 +39,7 @@ The skeleton, the loading state and the real screen share geometry; the thread i
 ## Checks
 
 `npm run lint | typecheck | test | test:e2e | test:lighthouse | check:bundle | audit:prod | smoke`. The e2e and Lighthouse commands start their own API (temporary copy of `e2e/fixtures/seed.db.json`, port 3105) and app (3101). Needs Google Chrome (`CHROME_PATH` to override). The production CSP forbids injected scripts, so tests that inject axe use `bypassCSP`; the CSP is tested separately.
+
+## Run with Docker
+
+`docker compose up --build` starts the mock API (:3005) and a production build of the app (:3000). To try it on a phone or tablet on the same network: `API_URL=http://<your-machine-ip>:3005 docker compose up --build`, then open `http://<your-machine-ip>:3000` (`WEB_PORT` changes the port if 3000 is taken). The API address is built into the bundle because the browser, not the container, calls it. The stack is plain HTTP, so HSTS and the https upgrade are off (`ALLOW_HTTP`, set at build time because the headers are fixed then). Data resets on `docker compose down`.

@@ -26,6 +26,7 @@ npm run smoke -- <url> [api-url]          # post-deployment smoke test
 
 - `scripts/with-servers.mjs` builds a production app into `.next-e2e` and serves it on :3101 next to a temporary copy of `e2e/fixtures/seed.db.json` served on :3105. It never touches `.next`, the dev servers or `src/server/db.json`. `E2E_SKIP_BUILD=1` reuses the last build. Chrome is auto-detected (`scripts/chrome.mjs`, `CHROME_PATH`).
 - **The API runs without `--watch`**: json-server's watcher reloads the db while it writes and lost an accepted message (~1/16 burst runs, 0/50 without). Restart the API after hand-editing `db.json`; `git checkout src/server/db.json` resets it.
+- `Dockerfile` + `docker-compose.yml` run the API and a production build for local/LAN devices. `NEXT_PUBLIC_API_URL` and `ALLOW_HTTP` are build args (CSP/HSTS are fixed at build); json-server needs `--host 0.0.0.0` in a container.
 - Don't `next build` into `.next` while `npm run dev` runs (use `NEXT_DIST_DIR=.next-prod`).
 - The production CSP blocks injected scripts: anything injecting axe uses `bypassCSP: true`; the CSP is tested unbypassed in `e2e/security.spec.ts`.
 - Playwright waits for `aria-disabled` buttons: use `click({ force: true })` to press a deliberately inert one (Envoyer when empty, the "Réessayer dans N s" button).

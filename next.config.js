@@ -1,5 +1,7 @@
 const isProd = process.env.NODE_ENV === 'production'
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3005'
+// ALLOW_HTTP=1: serving plain HTTP on a local network (docker compose); browsers would otherwise upgrade API calls to https.
+const allowHttp = process.env.ALLOW_HTTP === '1'
 const telemetryUrl = process.env.NEXT_PUBLIC_TELEMETRY_URL ? ` ${new URL(process.env.NEXT_PUBLIC_TELEMETRY_URL).origin}` : ''
 
 // Content-Security-Policy: only our own scripts/styles, API calls only to our API, no plugins, no framing.
@@ -15,7 +17,7 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  ...(isProd ? ['upgrade-insecure-requests'] : []),
+  ...(isProd && !allowHttp ? ['upgrade-insecure-requests'] : []),
 ].join('; ')
 
 const securityHeaders = [
@@ -25,7 +27,7 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
-  ...(isProd ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }] : []),
+  ...(isProd && !allowHttp ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }] : []),
 ]
 
 /** @type {import('next').NextConfig} */

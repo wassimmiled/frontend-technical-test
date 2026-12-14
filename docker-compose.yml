@@ -1,0 +1,16 @@
+# Local use: `docker compose up --build`, then open http://localhost:3000.
+# From a phone or tablet on the same network: `API_URL=http://<this-machine-ip>:3005 docker compose up --build`
+# and open http://<this-machine-ip>:3000 (WEB_PORT changes the 3000 if it is taken). The data resets with `docker compose down`.
+services:
+  api:
+    build: { context: ., target: api }
+    ports: ['3005:3005']
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        NEXT_PUBLIC_API_URL: ${API_URL:-http://localhost:3005}
+        ALLOW_HTTP: '1' # this stack is plain HTTP on a local network
+    ports: ['${WEB_PORT:-3000}:3000']
+    depends_on: [api]

@@ -1,0 +1,10 @@
+node_modules
+.next*
+coverage
+dist
+test-results
+playwright-report
+lighthouse-reports
+.git
+*.tsbuildinfo
+.DS_Store
