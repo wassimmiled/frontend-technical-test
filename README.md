@@ -69,3 +69,25 @@ If you are out of ideas, here are some thoughts :
 - Our goal is to support everybody in the country, including people with disabilities. As a good citizen and a good developer, can you make sure the app is accessible for everyone ?
 
 - We all love to relax after a hard day’s work. It would be a shame if we didn’t feel confident enough about the upcoming automatic deployment. Are you sure everything has been tested thoroughly ?
+
+
+---
+
+# Work done and how it is tested
+
+Every point of the brief, with the tests that prove it. The detail (what was built, which test covers which rule, known limits) is in **[TASKS.md](TASKS.md)**; design choices are in [docs/architecture.md](docs/architecture.md).
+
+| Task | Delivered | How it is tested |
+|---|---|---|
+| List of all the conversations | Most recent first, loading, empty and error states, cards or table | Component tests, end-to-end `lists the conversations, most recent first` |
+| Select a conversation | Own URL per conversation, side by side on desktop, one screen at a time on mobile | End-to-end `opens a conversation`, layout and landmark tests, every route at every viewport |
+| Messages between the two users | Sorted, grouped by author and day, plain text, latest 100 rendered | Component tests, virtual screen reader, end-to-end `messages are plain text` |
+| Type and send messages | Optimistic send, ordered queue, retry that cannot duplicate (idempotency key) | Component tests, end-to-end `sends a message`, `reply lost after the server stored it` |
+| Robust safety guards | Sanitising, limits, rate limits, validated responses, circuit breaker, CSP, hardened API | `safety.spec.ts`, `api.spec.ts`, `middleware.spec.js`, end-to-end security tests |
+| Bonus 1: create a conversation | `/new` with search; an existing conversation is reused, never duplicated | `NewConversation.spec.tsx`, API rule test, end-to-end `creates a new conversation` |
+| Bonus 2: shaky infrastructure | A screen and a way out for every failure, automatic recovery, per-pane crash containment | 11 end-to-end failure scenarios (`resilience.spec.ts`), retry and breaker unit tests |
+| Performance | Small bundle, early API calls, cache, cheap polling, no layout shift | Lighthouse budgets, bundle size budget per page |
+| Accessibility | WCAG 2.2 AA: landmarks, focus, announcements, 44 px targets, forced colours | axe in every state, keyboard and screen reader tests, `jsx-a11y` lint, Lighthouse 100 |
+| Confidence in the deployment | CI pipeline, post-deployment smoke test, Docker setup, opt-in monitoring | 119 unit tests (about 94% of statements covered), 69 end-to-end tests on desktop and mobile, dependency audit |
+
+Run them with `npm test`, `npm run test:e2e`, `npm run test:lighthouse`, `npm run check:bundle`, `npm run lint` and `npm run typecheck`. Not covered: real screen readers and tests with users (see [TASKS.md](TASKS.md)).
