@@ -88,7 +88,6 @@ Each point of the brief (`docs/instructions.md`, also the original `README.md`) 
   - A reply lost after the server stored the message does not duplicate it on retry (idempotency).
   - A slow server holds the layout.
 - **Tested in unit tests:** retries and `Retry-After` (`api.spec.ts`), breaker screen countdown and automatic retry on `online` (`Shell.spec.tsx`), the error boundaries, the offline banner, and one plain-language cause per failure (`errorMessages.spec.ts`).
-- **Manual:** `npm run start-server:flaky` makes about 40% of API calls fail with a 503.
 
 ## Make the app better
 

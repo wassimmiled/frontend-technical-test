@@ -12,7 +12,6 @@ npm run dev            # app on :3000
 ```
 
 Or `docker compose up --build` (API and production build; see [docs/architecture.md](docs/architecture.md) for a phone).
-`npm run start-server:flaky` makes ~40% of API calls fail, to see the failure handling.
 
 Checks: `npm test` · `npm run test:e2e` · `npm run test:lighthouse` · `npm run check:bundle` · `npm run lint` · `npm run typecheck`
 

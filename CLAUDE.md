@@ -10,7 +10,6 @@ leboncoin frontend technical test: a messaging UI on Next.js 15 (**pages router*
 
 ```bash
 npm run start-server        # mock API on :3005 (no --watch on purpose, see below)
-npm run start-server:flaky  # same, ~40% of requests fail with 503 (FLAKY_RATE)
 npm run dev                 # app on :3000
 npm test                    # jest; single file: npx jest path/to/file.spec.tsx; single test: npx jest -t "name"
 npm run test:ci             # jest --ci --coverage --maxWorkers=2 (thresholds in jest.config.js)
