@@ -13,7 +13,12 @@ export interface EmojiCategory {
   emojis: EmojiOption[]
 }
 
-// "😀 Sourire, 😃 Grand sourire": the emoji, a space, its French accessible name (no commas in names).
+/**
+ * Parses a category written as "emoji name, emoji name": the emoji, a space, its French accessible name (no commas in names).
+ *
+ * @param list - Entries like "😀 Sourire", separated by commas.
+ * @returns The emojis with their accessible names.
+ */
 const parse = (list: string): EmojiOption[] =>
   list.trim().split(/,\s*/).map(item => ({ emoji: item.slice(0, item.indexOf(' ')), label: item.slice(item.indexOf(' ') + 1).trim() }))
 
@@ -59,16 +64,36 @@ export const CATEGORIES: EmojiCategory[] = [
 // Every emoji, flat. KNOWN is the allow-list used to validate what comes back from localStorage.
 export const EMOJIS: EmojiOption[] = CATEGORIES.flatMap(c => c.emojis)
 const KNOWN = new Set(EMOJIS.map(o => o.emoji))
+/**
+ * Type guard: is this value an emoji of the picker?
+ *
+ * @param value - Any value (e.g. read from localStorage).
+ * @returns True if it is one of the emojis of the picker.
+ */
 export const isKnownEmoji = (value: unknown): value is string => typeof value === 'string' && KNOWN.has(value)
 
-// Emojis whose name contains the query (accent and case insensitive). Empty query: nothing.
+/**
+ * Emojis whose name contains the query (accent and case insensitive). Empty query: nothing.
+ *
+ * @param query - Text typed by the user.
+ * @returns The matching emojis (empty for an empty query).
+ */
 export function searchEmojis(query: string): EmojiOption[] {
   const q = normalize(query)
   if (!q) return []
   return EMOJIS.filter(o => normalize(o.label).includes(q))
 }
 
-// Inserts text at the caret / replaces the selection. Returns null if the result would exceed maxLength.
+/**
+ * Inserts text at the caret / replaces the selection. Returns null if the result would exceed maxLength.
+ *
+ * @param value - The current text.
+ * @param text - The text to insert.
+ * @param start - Selection start (caret position).
+ * @param end - Selection end.
+ * @param maxLength - The longest allowed result.
+ * @returns The new text and caret position, or null if it would be too long.
+ */
 export function insertAt(
   value: string,
   text: string,

@@ -15,7 +15,11 @@ const REFUSAL_TEXT = {
   'too-many-lines': 'Votre message contient trop de lignes.',
 } as const
 
-// onSend returns a reason string when the message is refused (rate limit, queue full): the text is then kept.
+/**
+ * onSend returns a reason string when the message is refused (rate limit, queue full): the text is then kept.
+ *
+ * @param props.onSend - Receives the validated text; returns a reason if it refuses it.
+ */
 export function MessageForm({ onSend }: { onSend: (body: string) => string | void }) {
   const [value, setValue] = useState('')
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -35,9 +39,16 @@ export function MessageForm({ onSend }: { onSend: (body: string) => string | voi
     }
   }, [value])
 
+  /**
+   * Closes the emoji picker.
+   */
   const closePicker = useCallback(() => setPickerOpen(false), [])
 
-  // Inserts the emoji at the caret (or over the selection) and returns the focus to the text field.
+  /**
+   * Inserts the emoji at the caret (or over the selection) and returns the focus to the text field.
+   *
+   * @param emoji - The chosen emoji.
+   */
   const pickEmoji = (emoji: string) => {
     const input = inputRef.current
     const start = input?.selectionStart ?? value.length
@@ -52,7 +63,11 @@ export function MessageForm({ onSend }: { onSend: (body: string) => string | voi
     input?.focus()
   }
 
-  // Validates, then hands the text to onSend; the field is cleared only if the message was accepted.
+  /**
+   * Validates, then hands the text to onSend; the field is cleared only if the message was accepted.
+   *
+   * @param e - The form event, when submitted with the button.
+   */
   const submit = (e?: FormEvent) => {
     e?.preventDefault()
     if (!validation.ok) {
@@ -69,7 +84,11 @@ export function MessageForm({ onSend }: { onSend: (body: string) => string | voi
     setValue('')
   }
 
-  // Enter sends, Shift+Enter adds a line, and Enter while composing (IME) is left alone.
+  /**
+   * Enter sends, Shift+Enter adds a line, and Enter while composing (IME) is left alone.
+   *
+   * @param e - Keyboard event on the text field.
+   */
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()

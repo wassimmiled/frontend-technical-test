@@ -19,6 +19,13 @@ interface Props {
   activeId?: number | null
 }
 
+/**
+ * Table view of the list: search, sortable columns and pagination, all client-side.
+ *
+ * @param props.conversations - Every conversation.
+ * @param props.userId - The logged user.
+ * @param props.activeId - The open conversation, if any.
+ */
 export function ConversationTable({ conversations, userId, activeId }: Props) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<{ key: SortKey; dir: Dir }>({ key: 'date', dir: 'desc' })
@@ -44,14 +51,35 @@ export function ConversationTable({ conversations, userId, activeId }: Props) {
 
   const view = paginate(filtered, page, pageSize)
 
-  // Same column again flips the direction; a new column starts ascending for names, descending for dates.
+  /**
+   * Same column again flips the direction; a new column starts ascending for names, descending for dates.
+   *
+   * @param key - The column clicked.
+   */
   const toggleSort = (key: SortKey) => {
     setSort(s => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' ? 'asc' : 'desc' }))
     setPage(1)
   }
+  /**
+   * Sort state of a column for assistive technology.
+   *
+   * @param key - A column.
+   * @returns The `aria-sort` value for it.
+   */
   const ariaSort = (key: SortKey) => (sort.key !== key ? 'none' : sort.dir === 'asc' ? 'ascending' : 'descending')
+  /**
+   * Visual sort indicator.
+   *
+   * @param key - A column.
+   * @returns The arrow shown in its header.
+   */
   const arrow = (key: SortKey) => (sort.key !== key ? '↕' : sort.dir === 'asc' ? '↑' : '↓')
 
+  /**
+   * Goes to a page.
+   *
+   * @param target - Page number; ignored if out of range.
+   */
   const go = (target: number) => {
     if (target >= 1 && target <= view.totalPages) setPage(target)
   }

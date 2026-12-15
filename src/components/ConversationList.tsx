@@ -14,7 +14,11 @@ import { ErrorState } from './StateMessage'
 type ViewMode = 'cards' | 'table'
 const VIEW_KEY = 'conversation-view'
 
-// Read after mount (not in the initial state) so server and client renders match.
+/**
+ * Read after mount (not in the initial state) so server and client renders match.
+ *
+ * @returns `[view, setView]`: the chosen view and the function that changes (and saves) it.
+ */
 function useViewMode(): [ViewMode, (v: ViewMode) => void] {
   const [view, setView] = useState<ViewMode>('cards')
   useEffect(() => {
@@ -24,6 +28,11 @@ function useViewMode(): [ViewMode, (v: ViewMode) => void] {
       // storage unavailable: keep the default
     }
   }, [])
+  /**
+   * Shows the view and remembers it.
+   *
+   * @param v - The view to show.
+   */
   const update = (v: ViewMode) => {
     setView(v)
     try {
@@ -35,7 +44,13 @@ function useViewMode(): [ViewMode, (v: ViewMode) => void] {
   return [view, update]
 }
 
-// One conversation card. Memoised so a new message elsewhere does not re-render every card.
+/**
+ * One conversation card. Memoised so a new message elsewhere does not re-render every card.
+ *
+ * @param props.conv - The conversation.
+ * @param props.userId - The logged user.
+ * @param props.active - True for the open conversation.
+ */
 const Item = memo(function Item({ conv, userId, active }: { conv: Conversation; userId: number; active: boolean }) {
   const other = getInterlocutor(conv, userId)
   return (
@@ -56,8 +71,13 @@ const Item = memo(function Item({ conv, userId, active }: { conv: Conversation; 
   )
 })
 
-// The sidebar / home screen: title, "Nouveau" link, view switch, then loading, error, empty, cards or table.
-// asH1 is false when another pane owns the page's h1.
+/**
+ * The sidebar / home screen: title, "Nouveau" link, view switch, then loading, error, empty, cards or table.
+ * asH1 is false when another pane owns the page's h1.
+ *
+ * @param props.activeId - The open conversation, if any.
+ * @param props.asH1 - False when another pane owns the page title.
+ */
 export function ConversationList({ activeId, asH1 = true }: { activeId?: number | null; asH1?: boolean }) {
   const Title = asH1 ? 'h1' : 'p'
   const [view, setView] = useViewMode()

@@ -2,8 +2,14 @@ import Link from 'next/link'
 import type { ReactNode, Ref } from 'react'
 import styles from '../styles/Conversation.module.css'
 
-// Header shared by the conversation and "new conversation" screens: back link (mobile) + the page's h1.
-// Pass titleRef to make the title the focus target when the screen opens.
+/**
+ * Header shared by the conversation and "new conversation" screens: back link (mobile) + the page's h1.
+ * Pass titleRef to make the title the focus target when the screen opens.
+ *
+ * @param props.title - Page title (rendered as the h1).
+ * @param props.titleRef - Optional ref; when given the title receives the focus.
+ * @param props.children - Extra content on the right.
+ */
 export function PaneHeader({ title, titleRef, children }: { title: string; titleRef?: Ref<HTMLHeadingElement>; children?: ReactNode }) {
   return (
     <header className={styles.header}>

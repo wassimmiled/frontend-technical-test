@@ -13,6 +13,14 @@ interface Props {
 
 const RECENT_ID = 'recent'
 
+/**
+ * Accessible emoji popover: search, category tabs (plus "Récents"), arrow-key grid.
+ *
+ * @param props.id - DOM id (referenced by the button that opens it).
+ * @param props.onPick - Called with the chosen emoji.
+ * @param props.onClose - Called on Escape or a click outside.
+ * @param props.anchor - The button that opens it (clicks on it do not close it).
+ */
 export function EmojiPicker({ id, onPick, onClose, anchor }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
@@ -38,12 +46,22 @@ export function EmojiPicker({ id, onPick, onClose, anchor }: Props) {
   // On open: focus the first emoji. While open: Escape and a click outside (not on the toggle button) close it.
   useEffect(() => {
     gridRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
+    /**
+     * Escape closes the picker (and is not passed on).
+     *
+     * @param e - Keyboard event on the document.
+     */
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
         onClose()
       }
     }
+    /**
+     * A press outside the picker and its button closes it.
+     *
+     * @param e - Pointer event on the document.
+     */
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node
       if (!ref.current?.contains(target) && !anchor.current?.contains(target)) onClose()
@@ -56,7 +74,11 @@ export function EmojiPicker({ id, onPick, onClose, anchor }: Props) {
     }
   }, [onClose, anchor])
 
-  // Arrow keys move through the grid; Tab still leaves it normally.
+  /**
+   * Arrow keys move through the grid; Tab still leaves it normally.
+   *
+   * @param e - Keyboard event on the grid.
+   */
   const onGridKeyDown = (e: React.KeyboardEvent) => {
     const buttons = Array.from(gridRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])
     const i = buttons.indexOf(document.activeElement as HTMLButtonElement)

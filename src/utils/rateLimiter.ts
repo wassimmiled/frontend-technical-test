@@ -1,4 +1,11 @@
-// Token bucket: allows short bursts but caps the sustained rate. Pure (clock injected) so it is easy to test.
+/**
+ * Token bucket: allows short bursts but caps the sustained rate. Pure (clock injected) so it is easy to test.
+ *
+ * @param options.capacity - Burst size (tokens available at rest).
+ * @param options.refillPerSecond - Sustained rate.
+ * @param options.now - Clock in milliseconds (injectable for tests).
+ * @returns An object whose `tryTake()` returns `{ ok: true }` or `{ ok: false, retryAfterMs }`.
+ */
 export function createRateLimiter({ capacity, refillPerSecond, now = Date.now }: { capacity: number; refillPerSecond: number; now?: () => number }) {
   let tokens = capacity
   let last = now()

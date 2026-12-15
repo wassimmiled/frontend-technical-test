@@ -3,7 +3,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type UIEvent } from 'reac
 // Closer than this to the bottom counts as "following the conversation".
 const NEAR_BOTTOM_PX = 80
 
-// Keeps the thread pinned to the latest message unless the user is reading history; counts what they missed.
+/**
+ * Keeps the thread pinned to the latest message unless the user is reading history; counts what they missed.
+ *
+ * @param itemCount - Number of items shown (the thread scrolls when it changes).
+ * @param loading - True while the messages load.
+ * @returns `ref` for the scroll container, `unread`, and the helpers `onScroll`, `stickToBottom`, `noteUnread`, `jumpToLatest`.
+ */
 export function useThreadScroll(itemCount: number, loading: boolean) {
   const ref = useRef<HTMLDivElement>(null)
   const nearBottom = useRef(true)
@@ -44,10 +50,17 @@ export function useThreadScroll(itemCount: number, loading: boolean) {
   }
 }
 
-// Unread count while the tab is in the background (shown in the tab title: a visual notification, no sound).
+/**
+ * Unread count while the tab is in the background (shown in the tab title: a visual notification, no sound).
+ *
+ * @returns `[count, add]`: unread messages while the tab is hidden, and the function that adds to it.
+ */
 export function useTabUnread() {
   const [count, setCount] = useState(0)
   useEffect(() => {
+    /**
+     * Clears the unread count when the tab becomes visible.
+     */
     const reset = () => document.visibilityState === 'visible' && setCount(0)
     document.addEventListener('visibilitychange', reset)
     return () => document.removeEventListener('visibilitychange', reset)

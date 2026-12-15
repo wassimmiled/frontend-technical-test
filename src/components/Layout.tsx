@@ -3,9 +3,15 @@ import styles from '../styles/Layout.module.css'
 import { ConversationList } from './ConversationList'
 import { ErrorBoundary } from './ErrorBoundary'
 
-// Page shell. Desktop: list + content side by side. Mobile: one pane at a time.
-// The visible pane always carries the <main> landmark (and the h1): when no conversation is open the
-// list is the main content, otherwise the list is a <nav> and the conversation is <main>.
+/**
+ * Page shell. Desktop: list + content side by side. Mobile: one pane at a time.
+ * The visible pane always carries the <main> landmark (and the h1): when no conversation is open the
+ * list is the main content, otherwise the list is a <nav> and the conversation is <main>.
+ *
+ * @param props.activeId - The open conversation, if any.
+ * @param props.hasContent - True when a pane other than the list is shown.
+ * @param props.children - The content pane.
+ */
 export function Layout({ activeId, hasContent, children }: { activeId?: number | null; hasContent: boolean; children?: ReactNode }) {
   const Sidebar = hasContent ? 'nav' : 'main'
   const Content = hasContent ? 'main' : 'aside'

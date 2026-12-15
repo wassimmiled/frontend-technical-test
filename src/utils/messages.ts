@@ -11,7 +11,12 @@ export type MessageValidation =
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g
 const INVISIBLE_CHARS = /[\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g
 
-// Cleans user text before it is sent or rendered: normalised, no control or invisible characters, tidy newlines.
+/**
+ * Cleans user text before it is sent or rendered: normalised, no control or invisible characters, tidy newlines.
+ *
+ * @param raw - Text typed by the user (or received).
+ * @returns The cleaned text.
+ */
 export function sanitizeMessage(raw: string): string {
   return raw
     .normalize('NFC')
@@ -23,7 +28,12 @@ export function sanitizeMessage(raw: string): string {
     .trim()
 }
 
-// Sanitises, then checks the limits. Returns the clean body or the reason it is refused.
+/**
+ * Sanitises, then checks the limits. Returns the clean body or the reason it is refused.
+ *
+ * @param raw - Text typed by the user.
+ * @returns `{ ok: true, body }` with the clean text, or `{ ok: false, reason }`.
+ */
 export function validateMessage(raw: string): MessageValidation {
   const body = sanitizeMessage(raw)
   if (!body) return { ok: false, reason: 'empty' }
@@ -32,6 +42,11 @@ export function validateMessage(raw: string): MessageValidation {
   return { ok: true, body }
 }
 
-// Reads a route id: digits only (max 9), else null. Stops "1abc", "-1" or huge numbers reaching the API.
+/**
+ * Reads a route id: digits only (max 9), else null. Stops "1abc", "-1" or huge numbers reaching the API.
+ *
+ * @param raw - A route parameter.
+ * @returns The id as a number, or null if it is not a plain positive integer.
+ */
 export const parseId = (raw: string | string[] | undefined): number | null =>
   typeof raw === 'string' && /^\d{1,9}$/.test(raw) ? Number(raw) : null

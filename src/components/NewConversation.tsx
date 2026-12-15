@@ -13,7 +13,9 @@ import { Avatar } from './Avatar'
 import { PaneHeader } from './PaneHeader'
 import { ErrorState } from './StateMessage'
 
-// "/new": search a user and open a conversation with them (an existing one is reused, never duplicated).
+/**
+ * "/new": search a user and open a conversation with them (an existing one is reused, never duplicated).
+ */
 export function NewConversation() {
   const router = useRouter()
   const { userId, conversations, addConversation } = useConversations()
@@ -30,7 +32,11 @@ export function NewConversation() {
     [users, userId, query]
   )
 
-  // Opens the existing conversation with this person, or creates one and opens it.
+  /**
+   * Opens the existing conversation with this person, or creates one and opens it.
+   *
+   * @param recipient - The person to talk to.
+   */
   const start = async (recipient: { id: number; nickname: string }) => {
     if (lock.current) return
     lock.current = true

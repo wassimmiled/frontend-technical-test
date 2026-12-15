@@ -18,17 +18,34 @@ import { MessageThread, PAGE_SIZE, type ThreadItem } from './MessageThread'
 import { PaneHeader } from './PaneHeader'
 import { ErrorState } from './StateMessage'
 
-// Appends only the messages we don't already have (the poll and a send can return the same one).
+/**
+ * Appends only the messages we don't already have (the poll and a send can return the same one).
+ *
+ * @param prev - Messages already known.
+ * @param added - Messages just received.
+ * @returns A list with the new ones appended (the same list if there is nothing new).
+ */
 const merge = (prev: Message[] = [], added: Message[]) => {
   const ids = new Set(prev.map(m => m.id))
   const fresh = added.filter(m => !ids.has(m.id))
   return fresh.length ? [...prev, ...fresh] : prev
 }
 
+/**
+ * Shortens text for an announcement.
+ *
+ * @param text - Any text.
+ * @param max - Longest length kept.
+ * @returns The text, cut with an ellipsis if longer than `max`.
+ */
 const truncate = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text)
 
-// One open conversation: header, message thread, composer. It only wires the hooks together:
-// sending (useSendQueue), live updates (useMessagePolling), scrolling and announcements.
+/**
+ * One open conversation: header, message thread, composer. It only wires the hooks together:
+ * sending (useSendQueue), live updates (useMessagePolling), scrolling and announcements.
+ *
+ * @param props.conversation - The conversation to show.
+ */
 export function ConversationView({ conversation }: { conversation: Conversation }) {
   const { userId, touchConversation } = useConversations()
   const other = getInterlocutor(conversation, userId)
@@ -44,6 +61,11 @@ export function ConversationView({ conversation }: { conversation: Conversation 
   // Move focus to the conversation when it opens so keyboard / screen-reader users land in it.
   useEffect(() => titleRef.current?.focus(), [])
 
+  /**
+   * Adds messages to the thread and the cache, and moves the conversation up the list.
+   *
+   * @param added - Messages to add (known ones are skipped).
+   */
   const store = useCallback(
     (added: Message[]) => {
       // The cache is updated directly too: a send may finish after the user left this screen.

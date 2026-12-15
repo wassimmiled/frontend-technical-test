@@ -9,7 +9,11 @@ import { useConversations } from '../../context/ConversationsContext'
 import { prefetchMessages } from '../../lib/prefetch'
 import { parseId } from '../../utils/messages'
 
-// "/conversations/:id": picks what to show (skeleton, error, not found or the conversation).
+/**
+ * "/conversations/:id": picks what to show (skeleton, error, not found or the conversation).
+ *
+ * @returns The page for the conversation in the URL.
+ */
 export default function ConversationPage(): ReactElement {
   const router = useRouter()
   const { conversations, loading, error, reload } = useConversations()

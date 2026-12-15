@@ -12,7 +12,13 @@ const GROUP_WINDOW_S = 300
 // A stored message, or one still being sent (then `pending` is set).
 export type ThreadItem = Message & { pending?: Pending }
 
-// Consecutive messages from one person within 5 minutes read as one block: author and time are shown once.
+/**
+ * Consecutive messages from one person within 5 minutes read as one block: author and time are shown once.
+ *
+ * @param a - The previous message.
+ * @param b - The current message.
+ * @returns True if both belong to the same block (same author, within five minutes, same day).
+ */
 const sameBlock = (a?: Message, b?: Message) =>
   !!a && !!b && a.authorId === b.authorId && b.timestamp - a.timestamp < GROUP_WINDOW_S && isSameDayTs(a.timestamp, b.timestamp)
 
@@ -26,7 +32,17 @@ interface Props {
   onDiscard: (tempId: number) => void
 }
 
-// The list of messages: day separators, grouping by author, and the failed-send actions. Pure rendering.
+/**
+ * The list of messages: day separators, grouping by author, and the failed-send actions. Pure rendering.
+ *
+ * @param props.items - Messages to show, oldest first, pending ones last.
+ * @param props.userId - The logged user (their messages are on the right).
+ * @param props.otherName - The other person.
+ * @param props.hiddenCount - Older messages not rendered yet.
+ * @param props.onShowEarlier - Loads older messages.
+ * @param props.onRetry - Re-sends a failed message.
+ * @param props.onDiscard - Removes a failed message.
+ */
 export function MessageThread({ items, userId, otherName, hiddenCount, onShowEarlier, onRetry, onDiscard }: Props) {
   return (
     <ul className={styles.thread}>

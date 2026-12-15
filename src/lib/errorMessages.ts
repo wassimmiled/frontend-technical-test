@@ -1,6 +1,11 @@
 import type { ApiError } from './http'
 
-// Short, plain-language cause shown after "Échec de l’envoi :".
+/**
+ * Short, plain-language cause shown after "Échec de l’envoi :".
+ *
+ * @param err - Why the send failed.
+ * @returns A short French reason.
+ */
 export function describeSendError(err: ApiError): string {
   switch (err.kind) {
     case 'network':

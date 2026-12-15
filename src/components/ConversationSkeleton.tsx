@@ -1,6 +1,8 @@
 import styles from '../styles/Conversation.module.css'
 
-// Same geometry as the real header / thread / composer, so the page doesn't jump (CLS) when the data arrives.
+/**
+ * Same geometry as the real header / thread / composer, so the page doesn't jump (CLS) when the data arrives.
+ */
 export function ConversationSkeleton() {
   return (
     <>
