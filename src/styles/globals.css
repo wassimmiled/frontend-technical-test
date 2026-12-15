@@ -1,14 +1,29 @@
 :root {
-  --brand: #c2410c;
-  --brand-dark: #9a3412;
-  --bg: #f4f5f7;
+  /* Palette: a warm neutral scale and one brand colour. Every text/background pair is at least WCAG AA (4.5:1),
+     control borders at least 3:1. */
+  --bg: #f7f4f0;
   --surface: #fff;
-  --text: #1f2430;
-  --muted: #596070;
-  --border: #e5e7eb;
-  --bubble-other: #eceef1;
-  --bubble-me: #1565c0;
-  --danger: #c62828;
+  --surface-2: #f0ebe5; /* hover, pressed, quiet fills */
+  --text: #241f1a;
+  --muted: #655c53;
+  --border: #e6dfd6;
+  --field-border: #7a7168;
+
+  --brand: #c2410c; /* buttons and my messages, with white text */
+  --brand-hover: #9a3412;
+  --brand-ink: #c2410c; /* brand colour used as text, outline or border on a surface */
+  --brand-soft: #fff1e8; /* selected / active background */
+  --brand-soft-border: #f4c6a8;
+
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --warning-bg: #fff4e5;
+  --warning-text: #7a4100;
+  --skeleton-a: #e9e3db;
+  --skeleton-b: #f6f2ec;
+
+  --target: 44px; /* minimum size of every control (WCAG 2.5.8) */
+  --radius: 14px;
 }
 
 html,
@@ -26,7 +41,7 @@ body {
 a { color: inherit; text-decoration: none; }
 * { box-sizing: border-box; }
 button { font: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 2px; }
 
 .sr-only {
   position: absolute;
@@ -34,6 +49,13 @@ button { font: inherit; cursor: pointer; }
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* One line, cut with an ellipsis. Used with `composes` by the module styles. */
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -46,7 +68,7 @@ button { font: inherit; cursor: pointer; }
   font-weight: 600;
 }
 
-.btn:hover:not(:disabled) { background: var(--brand-dark); }
+.btn:hover:not(:disabled) { background: var(--brand-hover); }
 
 .btn:disabled,
 .btn[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
@@ -54,17 +76,18 @@ button { font: inherit; cursor: pointer; }
 /* Pill-shaped text field (searches). */
 .field {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--target);
   padding: 0.4rem 1rem;
-  border: 1px solid #767676;
+  border: 1px solid var(--field-border);
   border-radius: 22px;
   background: var(--surface);
+  color: var(--text);
   font: inherit;
 }
 
 /* Loading placeholder shared by every skeleton. */
 .shimmer {
-  background: linear-gradient(90deg, #e3e5ea 25%, #f1f2f5 50%, #e3e5ea 75%) 0 0 / 200% 100%;
+  background: linear-gradient(90deg, var(--skeleton-a) 25%, var(--skeleton-b) 50%, var(--skeleton-a) 75%) 0 0 / 200% 100%;
   animation: shimmer 1.2s infinite;
 }
 
@@ -79,7 +102,7 @@ button { font: inherit; cursor: pointer; }
 .skip-link {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--target);
   position: absolute;
   left: -999px;
   top: 0;
@@ -97,6 +120,6 @@ button { font: inherit; cursor: pointer; }
 }
 
 @media (prefers-contrast: more) {
-  :root { --muted: #2f3542; --border: #5b6270; }
+  :root { --muted: #3d352d; --border: #5f564c; }
   :focus-visible { outline-width: 4px; }
 }

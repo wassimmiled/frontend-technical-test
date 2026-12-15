@@ -9,30 +9,22 @@ const ready = (page: Page) => page.waitForLoadState('networkidle')
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
 
 test.describe('axe (WCAG 2.0-2.2 A/AA + best practices) in every UI state', () => {
-  test('list (cards, table, empty search) and new conversation', async ({ page }) => {
+  test('list (with and without a search match) and new conversation', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('list', { name: 'Conversations' })).toBeVisible()
-    await expectNoAxeViolations(page, 'list / cards')
-    await page.getByRole('button', { name: 'Tableau' }).click()
-    await expectNoAxeViolations(page, 'list / table')
+    await expectNoAxeViolations(page, 'list')
     await page.getByLabel('Rechercher une conversation').fill('zzzz')
     await expect(page.getByText(/Aucune conversation ne correspond/)).toBeVisible()
-    await expectNoAxeViolations(page, 'list / table, no result')
-    await page.getByRole('button', { name: 'Cartes' }).click()
+    await expectNoAxeViolations(page, 'list, no result')
     await page.goto('/new')
     await expect(page.getByRole('button', { name: /Jeremie/ })).toBeVisible()
     await expectNoAxeViolations(page, '/new')
   })
 
-  test('conversation, emoji picker (browse + search) and composer notice', async ({ page }) => {
+  test('conversation and composer notice', async ({ page }) => {
     await page.goto('/conversations/1')
     await expect(page.getByRole('log')).toContainText('premier message')
     await expectNoAxeViolations(page, 'conversation')
-    await page.getByRole('button', { name: 'Choisir un émoji' }).click()
-    await expectNoAxeViolations(page, 'emoji picker')
-    await page.getByLabel('Rechercher un émoji').fill('zzzz')
-    await expectNoAxeViolations(page, 'emoji picker, no result')
-    await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Envoyer' }).click({ force: true }) // aria-disabled: a user can still press it
     await expect(page.getByRole('alert').filter({ hasText: 'Écrivez un message' })).toBeVisible()
     await expectNoAxeViolations(page, 'composer with notice')
@@ -153,23 +145,9 @@ test.describe('screen readers', () => {
 })
 
 test.describe('keyboard', () => {
-  test('Tab reaches every control; each focus is visible and never covered; the picker is not a trap; Escape closes it', async ({ page }) => {
+  test('Tab reaches every control; each focus is visible and never covered', async ({ page }) => {
     await page.goto('/conversations/1')
     await ready(page)
-    await page.getByRole('button', { name: 'Choisir un émoji' }).focus()
-    await page.keyboard.press('Enter')
-    const inPicker = () => page.evaluate(() => !!document.activeElement?.closest('#emoji-picker'))
-    expect(await inPicker(), 'opening the picker moves focus into it').toBe(true)
-    let left = false
-    for (let i = 0; i < 80 && !left; i++) { await page.keyboard.press('Tab'); left = !(await inPicker()) }
-    expect(left, 'Tab leaves the picker').toBe(true)
-
-    await page.getByRole('button', { name: 'Choisir un émoji' }).focus()
-    await page.keyboard.press('Enter')
-    await page.keyboard.press('Escape')
-    await expect(page.locator('#emoji-picker')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Choisir un émoji' })).toBeFocused()
-
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
     const problems: string[] = []
     const seen = new Set<string>()
@@ -195,15 +173,6 @@ test.describe('keyboard', () => {
     expect(problems).toEqual([])
     expect(seen.size, 'the main controls are all in the tab order').toBeGreaterThanOrEqual(6)
   })
-
-  test('arrow keys move through the emoji grid', async ({ page }) => {
-    await page.goto('/conversations/1')
-    await page.getByRole('button', { name: 'Choisir un émoji' }).click()
-    const label = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label'))
-    const first = await label()
-    await page.keyboard.press('ArrowRight')
-    expect(await label()).not.toBe(first)
-  })
 })
 
 test.describe('motor and visual', () => {
@@ -211,18 +180,16 @@ test.describe('motor and visual', () => {
     test.skip(info.project.name !== 'mobile', 'measured on the touch viewport')
     const small: string[] = []
     for (const route of ['/', '/conversations/1', '/new']) {
-      for (const view of ['cards', 'table']) {
-        await page.addInitScript(v => localStorage.setItem('conversation-view', v), view)
+      {
         await page.goto(route)
         await ready(page)
-        if (route === '/conversations/1') await page.getByRole('button', { name: 'Choisir un émoji' }).click()
         small.push(...(await page.evaluate(() =>
           Array.from(document.querySelectorAll<HTMLElement>('a, button, input, select, textarea'))
             .filter(e => e.getClientRects().length && !e.closest('.sr-only') && !e.classList.contains('skip-link'))
             .map(e => ({ n: e.getAttribute('aria-label') || e.textContent?.trim().slice(0, 20) || e.id, r: e.getBoundingClientRect(), f: parseFloat(getComputedStyle(e).fontSize), field: /INPUT|SELECT|TEXTAREA/.test(e.tagName) }))
             .filter(t => t.r.width < 43.5 || t.r.height < 43.5 || (t.field && t.f < 16))
             .map(t => `${t.n} ${Math.round(t.r.width)}x${Math.round(t.r.height)} font ${t.f}px`)
-        )).map(s => `${route}(${view}): ${s}`))
+        )).map(s => `${route}: ${s}`))
       }
     }
     expect(small).toEqual([])
@@ -259,7 +226,6 @@ test.describe('motor and visual', () => {
     test('states stay distinguishable without colour', async ({ page }) => {
       await page.goto('/')
       await expect(page.getByRole('list', { name: 'Conversations' })).toBeVisible()
-      expect(await page.getByRole('button', { name: 'Cartes' }).evaluate(e => parseFloat(getComputedStyle(e).outlineWidth))).toBeGreaterThan(0)
       await page.getByRole('link', { name: /Jeremie/ }).click()
       expect(await page.locator('[class*="mine"] [class*="bubble"]').first().evaluate(e => parseFloat(getComputedStyle(e).borderTopWidth))).toBeGreaterThanOrEqual(2)
     })

@@ -7,9 +7,9 @@ Each point of the brief (`docs/instructions.md`, also the original `README.md`) 
 
 | Layer | Tool | What it proves | Command |
 |---|---|---|---|
-| Unit and component | Jest, Testing Library, jest-axe (119 tests) | Logic, rendering, behaviour and accessibility of each piece, with the API faked at the `fetch` boundary (`jest/testApi.ts`) | `npm test` |
+| Unit and component | Jest, Testing Library, jest-axe (103 tests) | Logic, rendering, behaviour and accessibility of each piece, with the API faked at the `fetch` boundary (`jest/testApi.ts`) | `npm test` |
 | API rules | Jest on the middleware (`src/server/__tests__`) | Validation, authorship, idempotency, rate limit and token stripping, without starting a server | `npm test` |
-| End to end | Playwright, desktop and mobile projects (69 pass, 3 skipped on purpose because they only apply to one viewport) | The real built app against a real API: flows, failures simulated at network level, security headers, accessibility | `npm run test:e2e` |
+| End to end | Playwright, desktop and mobile projects (65 pass, 3 skipped on purpose because they only apply to one viewport) | The real built app against a real API: flows, failures simulated at network level, security headers, accessibility | `npm run test:e2e` |
 | Performance | Lighthouse budgets, bundle size budget | Mobile and desktop scores, LCP, CLS, gzip JS per page | `npm run test:lighthouse`, `npm run check:bundle` |
 | Static | ESLint (Next + full `jsx-a11y`), `tsc` strict | Style, accessibility lint, types | `npm run lint`, `npm run typecheck` |
 | Supply chain | `npm audit` gate, Dependabot | No critical vulnerability in production dependencies | `npm run audit:prod` |
@@ -25,8 +25,8 @@ Each point of the brief (`docs/instructions.md`, also the original `README.md`) 
 ### Display a list of all the conversations
 - **Done:** the list loads once (`ConversationsContext`) and shows the most recent conversation first, with the other person's name and the date of the last message. Loading, empty and error states each have their own screen. Every row is a real link.
 - **Tested:**
-  - Unit: order, names, empty and error states, no axe violation (`ConversationList.spec.tsx`).
-  - End to end: `lists the conversations, most recent first` (`messaging.spec.ts`).
+  - Unit: order, names, empty and error states, no axe violation, and the search (case and accents ignored, result count announced, "no match" message, field disabled while there is nothing to search) (`ConversationList.spec.tsx`).
+  - End to end: `lists the conversations, most recent first` and `search narrows the list` (`messaging.spec.ts`).
   - Sorting and dates: `format.spec.ts`, `conversation.spec.ts`.
 
 ### Allow the user to select a conversation
@@ -54,7 +54,7 @@ Each point of the brief (`docs/instructions.md`, also the original `README.md`) 
 | Guard | Where | How it is tested |
 |---|---|---|
 | Text is rendered as text, never HTML | React rendering, no raw HTML anywhere | End to end `messages are plain text`; unit in `ConversationView.spec.tsx` |
-| Sanitising: control, invisible and bidi characters removed, emoji sequences kept, length 1000, 20 lines | `utils/messages.ts`, repeated in the middleware | `safety.spec.ts`, `messages.spec.ts` |
+| Sanitising: control, invisible and bidi characters removed, emoji sequences kept (typed with the system keyboard), length 1000, 20 lines | `utils/messages.ts`, repeated in the middleware | `safety.spec.ts`, `messages.spec.ts` |
 | Rate limiting in the browser (burst of 5, then one per 2 s) and a cap of 10 unsent messages | `utils/rateLimiter.ts`, `useSendQueue` | `safety.spec.ts`; end to end burst test. The cap of 10 unsent messages has no dedicated test |
 | Responses are validated: bad items dropped, 2 MB, 5000 items and 5000 characters capped, tokens stripped | `lib/api.ts`, `lib/http.ts` | `api.spec.ts` (oversized, malformed, non-array); end to end `garbage from the server never crashes the app` |
 | Route ids are digits only | `parseId` | `messages.spec.ts` |
@@ -94,15 +94,15 @@ Each point of the brief (`docs/instructions.md`, also the original `README.md`) 
 
 ### Performance
 - **Done:** no UI or data library; `public/early-fetch.js` starts the API calls while React loads; stale-while-revalidate cache with request sharing; cheap polling (the API's `ETag` makes an unchanged poll a bodyless 304, paused when the tab is hidden); only the latest 100 messages rendered; `content-visibility` on old rows; skeletons with the same geometry as the real screens; cache headers on the public files.
-- **Tested:** Lighthouse budgets on mobile and desktop (performance 99 to 100, mobile LCP about 2 s, CLS 0); bundle budgets per page (97 to 112 KB gzip, CI fails above the limit); `useAsync.spec.tsx` for the cache; early-fetch pickup in `api.spec.ts`; end to end `hidden tabs make no requests`.
-- **Measured and rejected** (worse or no better): lazy-loaded emoji picker, newer React, server rendering. See [docs/architecture.md](docs/architecture.md).
+- **Tested:** Lighthouse budgets on mobile and desktop (performance 99 to 100, mobile LCP about 2 s, CLS 0); bundle budgets per page (97 to 107 KB gzip, CI fails above the limit); `useAsync.spec.tsx` for the cache; early-fetch pickup in `api.spec.ts`; end to end `hidden tabs make no requests`.
+- **Measured and rejected** (worse or no better): newer React, server rendering. See [docs/architecture.md](docs/architecture.md).
 
 ### Accessibility (WCAG 2.2 AA)
 - **Done:** one `main` and one `h1` per screen, a skip link, a log region with a single polite announcer, controls of at least 44 px, fields of at least 16 px, visible focus, forced-colors, `prefers-contrast` and reduced-motion support.
 - **Tested:**
   - axe in every UI state on both viewports (`accessibility.spec.ts`), and `jest-axe` in the component tests.
   - A virtual screen reader (`screenReader.spec.tsx`).
-  - Keyboard: Tab order, focus never hidden, emoji picker is not a trap.
+  - Keyboard: Tab order and focus never hidden.
   - Text spacing, 400% zoom, target sizes.
   - ESLint with the full `jsx-a11y` ruleset on every build.
   - Lighthouse accessibility score of 100 on every page.
@@ -116,8 +116,6 @@ Each point of the brief (`docs/instructions.md`, also the original `README.md`) 
 
 | Feature | Tested by |
 |---|---|
-| Table view of the list: search, sortable columns, pagination, choice remembered | `ConversationTable.spec.tsx` (pagination bounds, search, sort with `aria-sort`), `ConversationList.spec.tsx`, end to end `table view` |
-| Emoji picker: categories, search, recents, arrow keys, never past the character limit | `MessageForm.spec.tsx`, `emojis.spec.ts`, end to end `sends an emoji chosen in the picker`, `arrow keys move through the emoji grid` |
 | Messages from the other person arriving live, with a polite announcement and an unread button | `ConversationView.spec.tsx` (polling, hidden tab, unread button), end to end `new messages are announced politely` |
 | Tab title shows the unread count while the tab is in the background | No dedicated test (the page title itself is checked in `opens a conversation`) |
 

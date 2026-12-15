@@ -1,93 +1,66 @@
-# Context :
+# leboncoin messaging interface
 
-At leboncoin, our users can share messages about a transaction, or ask for informations about any products.
+Next.js 15 (pages router), React 19, TypeScript, CSS Modules. No runtime dependency beyond Next and React.
+The original statement is in [docs/instructions.md](docs/instructions.md); each point and its tests are in [TASKS.md](TASKS.md).
 
-Your job is to create the interface to consult those messages.
-The interface needs to work on both desktop & mobile devices.
+## Run
 
-In addition to your code, a README explaining your thought process and your choices would be appreciated.
+```bash
+npm install
+npm run start-server   # mock API on :3005
+npm run dev            # app on :3000
+```
 
-# Exercise :
+Or `docker compose up --build` (API and production build; see [docs/architecture.md](docs/architecture.md) for a phone).
+`npm run start-server:flaky` makes ~40% of API calls fail, to see the failure handling.
 
-- Display a list of all the conversations
-- Allow the user to select a conversation
-  - Inside the conversation, there is a list of all the messages between these two users.
-  - As a user, you can type and send new messages in this conversation
+Checks: `npm test` · `npm run test:e2e` · `npm run test:lighthouse` · `npm run check:bundle` · `npm run lint` · `npm run typecheck`
 
-**As your application can be used by millions of users, make sure to provide some robust safety guards.**
+## What is done
 
-### Sketches :
+**Required**
+- Conversation list, most recent first, with a search by name (case and accents ignored).
+- Open a conversation: own URL, list and thread side by side on desktop, one screen at a time on mobile.
+- Thread: all messages between the two users, grouped by author, split by day, latest 100 shown ("show earlier" for the rest).
+- Send messages: shown at once, sent in order, Enter to send, character counter. A failed message stays with its reason and Réessayer / Supprimer.
+- Messages from the other person arrive by themselves (every 15 s), with a "new messages" button and an unread count in the tab title.
 
-Obvisouly, it is up to you to make something nice and pretty, you are free to design it the way you like. The sketches are here to give you an idea on how it should look.
+**Bonus 1: create a conversation.** `/new` searches users and opens the existing conversation instead of creating a duplicate.
 
-<details>
-  <summary>Click to see the sketches</summary>
-  
-Mobile list :
+**Bonus 2: failures.** A clear screen and a way out for each case: offline, timeout, server error, rate limit and open circuit (both with a countdown), invalid data, unknown conversation. Pages recover when the network returns. A crash stays inside its pane. A retried send never creates a duplicate.
 
-![](./sketches/list-mobile.jpg)
+**Safety.** Text rendered as plain text, messages cleaned and limited (1000 characters, 20 lines), browser rate limit, every API response validated and size-capped, strict CSP and security headers, safe ids in routes.
 
-Desktop list :
+**Performance.** No UI or data library. Mobile Lighthouse 99-100, LCP about 2 s, layout shift 0. JavaScript 97-107 KB gzip per page, enforced by budgets.
 
-![](./sketches/list-desktop.jpg)
+**Accessibility (WCAG 2.2 AA).** One `main` and `h1` per screen, skip links, screen-reader announcements, keyboard use, 44 px targets, high-contrast and reduced-motion support, AA colour palette.
 
-Mobile conversation :
+**Confidence.** 103 unit tests, 65 end-to-end tests (desktop and mobile), axe in every state, Lighthouse and bundle budgets, dependency audit, CI, post-deployment smoke test, Docker, opt-in monitoring (`NEXT_PUBLIC_TELEMETRY_URL`).
 
-![](./sketches/conv-mobile.jpg)
+## Main choices
 
-Desktop conversation :
+| Choice | Why |
+|---|---|
+| Hand-written data layer (`hooks/useAsync`) | Cache, shared requests and abort in ~100 lines, no dependency. SWR or TanStack Query on a bigger team. |
+| One HTTP client (`lib/http.ts`) | Timeout, typed errors, GET-only retries with backoff, circuit breaker: a struggling API is not hammered. |
+| Optimistic send with an idempotency key | A retry after a lost reply returns the stored message instead of a second one. |
+| Polling, not WebSockets | The API has no push. Jittered, paused when hidden, and cheap (`ETag` gives a 304). |
+| Early API calls (`public/early-fetch.js`) | Calls start before React loads. No LCP gain measured; kept because it is cheap. |
+| No server-side rendering | The user is hard-coded, so it adds nothing yet. It is the next step with real authentication. |
 
-![](./sketches/conv-desktop.jpg)
+## Why the provided API middleware was changed
 
-</details>
+The starter middleware only filtered conversations by user. I rewrote it because a client cannot protect a backend, and the brief asks for robust safety guards:
 
-### API :
+- **It accepted anything:** no validation, and clients chose ids and timestamps. The server now validates and sets them.
+- **Anyone could post as anyone:** the author must now be a participant.
+- **Retries created duplicates:** a POST with the same `clientId` now returns the stored message.
+- **No limits, and PUT and PATCH could overwrite messages:** there is now a per-IP rate limit, and both methods are blocked.
+- **`/users` leaked tokens:** they are stripped.
+- **`db.json` was read once at start:** it is now read on every request, so new data is visible.
 
-You can find the API swagger file in `docs/api-swagger.yaml`.
+A real backend must enforce the same rules. The app calls only the documented endpoints.
 
-For a better readibility, you can view it on [https://leboncoin.tech/frontend-technical-test/](https://leboncoin.tech/frontend-technical-test/).
+## Limits
 
----
-
-## Bonus 1 :
-
-We provide some conversation samples, but can you improve the app so the user can now create new conversations ?
-
-## Bonus 2 :
-
-Our infrastructure is a bit shaky.. Sometimes the servers are crashing. “It’s not you, it’s me”, but maybe you can display something nice to warn the user and handle it gracefully.
-
-## Do you want to make the app even better ?
-
-Feel free to make as many improvements as you like.
-We love creativity and technical challenges.
-
-If you are out of ideas, here are some thoughts :
-
-- As we want to reach our users anywhere, we need to make sure the app is performing well. What can you do to make it really fast ?
-
-- Our goal is to support everybody in the country, including people with disabilities. As a good citizen and a good developer, can you make sure the app is accessible for everyone ?
-
-- We all love to relax after a hard day’s work. It would be a shame if we didn’t feel confident enough about the upcoming automatic deployment. Are you sure everything has been tested thoroughly ?
-
-
----
-
-# Work done and how it is tested
-
-Every point of the brief, with the tests that prove it. The detail (what was built, which test covers which rule, known limits) is in **[TASKS.md](TASKS.md)**; design choices are in [docs/architecture.md](docs/architecture.md).
-
-| Task | Delivered | How it is tested |
-|---|---|---|
-| List of all the conversations | Most recent first, loading, empty and error states, cards or table | Component tests, end-to-end `lists the conversations, most recent first` |
-| Select a conversation | Own URL per conversation, side by side on desktop, one screen at a time on mobile | End-to-end `opens a conversation`, layout and landmark tests, every route at every viewport |
-| Messages between the two users | Sorted, grouped by author and day, plain text, latest 100 rendered | Component tests, virtual screen reader, end-to-end `messages are plain text` |
-| Type and send messages | Optimistic send, ordered queue, retry that cannot duplicate (idempotency key) | Component tests, end-to-end `sends a message`, `reply lost after the server stored it` |
-| Robust safety guards | Sanitising, limits, rate limits, validated responses, circuit breaker, CSP, hardened API | `safety.spec.ts`, `api.spec.ts`, `middleware.spec.js`, end-to-end security tests |
-| Bonus 1: create a conversation | `/new` with search; an existing conversation is reused, never duplicated | `NewConversation.spec.tsx`, API rule test, end-to-end `creates a new conversation` |
-| Bonus 2: shaky infrastructure | A screen and a way out for every failure, automatic recovery, per-pane crash containment | 11 end-to-end failure scenarios (`resilience.spec.ts`), retry and breaker unit tests |
-| Performance | Small bundle, early API calls, cache, cheap polling, no layout shift | Lighthouse budgets, bundle size budget per page |
-| Accessibility | WCAG 2.2 AA: landmarks, focus, announcements, 44 px targets, forced colours | axe in every state, keyboard and screen reader tests, `jsx-a11y` lint, Lighthouse 100 |
-| Confidence in the deployment | CI pipeline, post-deployment smoke test, Docker setup, opt-in monitoring | 119 unit tests (about 94% of statements covered), 69 end-to-end tests on desktop and mobile, dependency audit |
-
-Run them with `npm test`, `npm run test:e2e`, `npm run test:lighthouse`, `npm run check:bundle`, `npm run lint` and `npm run typecheck`. Not covered: real screen readers and tests with users (see [TASKS.md](TASKS.md)).
+Mock API (no real database); hard-coded user; polling, not push; real screen readers and user testing not done; UI text in French.

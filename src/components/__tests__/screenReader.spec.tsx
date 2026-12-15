@@ -39,7 +39,7 @@ it('reads the conversation in a sensible order and tells who wrote each message'
   for (const expected of [
     'Aller au contenu', 'navigation, Conversations', 'main', 'heading, Jeremie - Vous, level 1', 'log, Messages avec Jeremie',
     'Vous', 'Bonjour, le vélo est-il toujours disponible ?', 'Jeremie', 'Oui, il est toujours là.',
-    'Choisir un émoji', 'textbox, Votre message', 'button, Envoyer',
+    'textbox, Votre message', 'button, Envoyer',
   ]) {
     const at = spoken.indexOf(expected, from)
     if (at < from) throw new Error(`"${expected}" should be spoken after the previous item.\n\nSpoken: ${spoken}`)

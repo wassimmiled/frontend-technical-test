@@ -1,48 +1,14 @@
 import Link from 'next/link'
-import { memo, useEffect, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import type { Conversation } from '../types/conversation'
 import { useConversations } from '../context/ConversationsContext'
 import { prefetchOnIntent } from '../lib/prefetch'
 import { getInterlocutor } from '../utils/conversation'
 import { formatListDate } from '../utils/format'
+import { normalizeText } from '../utils/text'
 import styles from '../styles/ConversationList.module.css'
 import { Avatar } from './Avatar'
-import { ConversationTable } from './ConversationTable'
 import { ErrorState } from './StateMessage'
-
-// The list can be shown as cards or as a table; the choice is remembered in localStorage.
-type ViewMode = 'cards' | 'table'
-const VIEW_KEY = 'conversation-view'
-
-/**
- * Read after mount (not in the initial state) so server and client renders match.
- *
- * @returns `[view, setView]`: the chosen view and the function that changes (and saves) it.
- */
-function useViewMode(): [ViewMode, (v: ViewMode) => void] {
-  const [view, setView] = useState<ViewMode>('cards')
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem(VIEW_KEY) === 'table') setView('table')
-    } catch {
-      // storage unavailable: keep the default
-    }
-  }, [])
-  /**
-   * Shows the view and remembers it.
-   *
-   * @param v - The view to show.
-   */
-  const update = (v: ViewMode) => {
-    setView(v)
-    try {
-      window.localStorage.setItem(VIEW_KEY, v)
-    } catch {
-      // best effort only
-    }
-  }
-  return [view, update]
-}
 
 /**
  * One conversation card. Memoised so a new message elsewhere does not re-render every card.
@@ -72,7 +38,8 @@ const Item = memo(function Item({ conv, userId, active }: { conv: Conversation; 
 })
 
 /**
- * The sidebar / home screen: title, "Nouveau" link, view switch, then loading, error, empty, cards or table.
+ * The sidebar / home screen: title, "Nouveau" link, search, then loading, error, empty, no match or the cards.
+ * The search field is always rendered (disabled until there is something to search) so the layout never shifts.
  * asH1 is false when another pane owns the page's h1.
  *
  * @param props.activeId - The open conversation, if any.
@@ -80,8 +47,14 @@ const Item = memo(function Item({ conv, userId, active }: { conv: Conversation; 
  */
 export function ConversationList({ activeId, asH1 = true }: { activeId?: number | null; asH1?: boolean }) {
   const Title = asH1 ? 'h1' : 'p'
-  const [view, setView] = useViewMode()
   const { conversations, loading, error, reload, userId } = useConversations()
+  const [query, setQuery] = useState('')
+  const q = normalizeText(query)
+  const shown = useMemo(
+    () => (q ? conversations.filter(c => normalizeText(getInterlocutor(c, userId).nickname).includes(q)) : conversations),
+    [conversations, userId, q]
+  )
+  const searchable = !loading && !error && conversations.length > 0
 
   return (
     <>
@@ -89,9 +62,19 @@ export function ConversationList({ activeId, asH1 = true }: { activeId?: number 
         <Title className={styles.title}>Messages</Title>
         <Link href="/new" className={`btn ${styles.newLink}`}>Nouveau</Link>
       </div>
-      <div className={styles.toolbar} role="group" aria-label="Mode d’affichage">
-        <button type="button" className={styles.viewBtn} aria-pressed={view === 'cards'} onClick={() => setView('cards')}>Cartes</button>
-        <button type="button" className={styles.viewBtn} aria-pressed={view === 'table'} onClick={() => setView('table')}>Tableau</button>
+      <div className={styles.toolbar}>
+        <label htmlFor="conv-search" className="sr-only">Rechercher une conversation</label>
+        <input
+          id="conv-search"
+          type="search"
+          className="field"
+          placeholder="Rechercher un interlocuteur"
+          value={query}
+          maxLength={50}
+          autoComplete="off"
+          disabled={!searchable}
+          onChange={e => setQuery(e.target.value)}
+        />
       </div>
       {loading ? (
         <ul className={styles.list} aria-busy="true" aria-label="Chargement des conversations">
@@ -101,14 +84,17 @@ export function ConversationList({ activeId, asH1 = true }: { activeId?: number 
         <ErrorState error={error} onRetry={reload} />
       ) : conversations.length === 0 ? (
         <p className={styles.empty}>Aucune conversation pour le moment.</p>
-      ) : view === 'table' ? (
-        <ConversationTable conversations={conversations} userId={userId} activeId={activeId} />
+      ) : shown.length === 0 ? (
+        <p className={styles.empty} role="status">Aucune conversation ne correspond à votre recherche.</p>
       ) : (
-        <ul className={styles.list} aria-label="Conversations">
-          {conversations.map(conv => (
-            <Item key={conv.id} conv={conv} userId={userId} active={conv.id === activeId} />
-          ))}
-        </ul>
+        <>
+          <ul className={styles.list} aria-label="Conversations">
+            {shown.map(conv => (
+              <Item key={conv.id} conv={conv} userId={userId} active={conv.id === activeId} />
+            ))}
+          </ul>
+          {q && <p className="sr-only" role="status">{`${shown.length} conversation${shown.length > 1 ? 's' : ''}`}</p>}
+        </>
       )}
     </>
   )

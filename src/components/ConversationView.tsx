@@ -13,6 +13,7 @@ import type { Conversation } from '../types/conversation'
 import type { Message } from '../types/message'
 import { getInterlocutor } from '../utils/conversation'
 import { formatLastMessage } from '../utils/format'
+import { Avatar } from './Avatar'
 import { MessageForm } from './MessageForm'
 import { MessageThread, PAGE_SIZE, type ThreadItem } from './MessageThread'
 import { PaneHeader } from './PaneHeader'
@@ -117,7 +118,7 @@ export function ConversationView({ conversation }: { conversation: Conversation 
     <>
       <Head><title key="title">{`${tabUnread > 0 ? `(${tabUnread}) ` : ''}${other.nickname} - Messages - leboncoin`}</title></Head>
       <a href="#message-input" className="skip-link">Aller à la saisie du message</a>
-      <PaneHeader title={`${other.nickname} - Vous`} titleRef={titleRef}>
+      <PaneHeader title={`${other.nickname} - Vous`} titleRef={titleRef} leading={<Avatar id={other.id} name={other.nickname} size={40} />}>
         <span className={styles.last}>{formatLastMessage(last)}</span>
       </PaneHeader>
 

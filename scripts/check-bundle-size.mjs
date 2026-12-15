@@ -9,7 +9,7 @@ const dist = process.env.NEXT_DIST_DIR ?? '.next'
 const manifest = JSON.parse(readFileSync(join(dist, 'build-manifest.json'), 'utf8'))
 // About 1 KB above what CI measures today (the CI build is ~0.2 KB larger than a local one): tight enough to catch a
 // real regression such as React 19.1 (+11 KB), loose enough not to fail on noise.
-const budgetsKb = { '/_app': 100, '/': 105, '/conversations/[id]': 113, '/new': 107 }
+const budgetsKb = { '/_app': 100, '/': 104, '/conversations/[id]': 109, '/new': 105 }
 
 const gz = file => gzipSync(readFileSync(join(dist, file))).length
 const js = files => [...new Set(files.filter(f => f.endsWith('.js')))]

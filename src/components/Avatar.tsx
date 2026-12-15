@@ -1,6 +1,6 @@
 // Round initial on a colour picked from the user id (the same person always gets the same colour).
 // Decorative: the name is always written next to it, so it is hidden from screen readers.
-const COLORS = ['#c0392b', '#1e6fb8', '#0b7a66', '#7d3c98', '#b45309', '#c2185b', '#2c3e50']
+const COLORS = ['#b4531a', '#0f766e', '#6d28d9', '#be185d', '#1d4ed8', '#4d7c0f', '#475569']
 
 /**
  * Round initial on a colour picked from the user id. Decorative: hidden from screen readers.

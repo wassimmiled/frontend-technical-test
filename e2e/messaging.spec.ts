@@ -37,27 +37,19 @@ test.describe('conversations and messages (real API)', () => {
     await expect(page.getByRole('log').getByText(text)).toBeVisible()
   })
 
-  test('sends an emoji chosen in the picker', async ({ page }) => {
-    await page.goto('/conversations/1')
-    await page.getByRole('button', { name: 'Choisir un émoji' }).click()
-    await page.getByLabel('Rechercher un émoji').fill('coeur')
-    await page.getByRole('button', { name: 'Cœur', exact: true }).click()
-    await expect(page.getByLabel('Votre message')).toHaveValue('❤️')
-    await page.keyboard.press('Enter')
-    await expect(page.getByRole('log').getByText('❤️').last()).toBeVisible()
-  })
-
-  test('table view: search narrows the list and the choice is remembered', async ({ page }) => {
+  test('search narrows the list (case and accents ignored) and says when nothing matches', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: 'Tableau' }).click()
-    await expect(page.getByRole('table')).toBeVisible()
-    await page.getByLabel('Rechercher une conversation').fill('jer')
-    await expect(page.getByRole('table').getByRole('row')).toHaveCount(2) // header + 1
-    await expect(page.getByRole('status').first()).toContainText('1-1 sur 1 conversation')
-    await page.reload()
-    await expect(page.getByRole('table')).toBeVisible()
-    await page.getByRole('button', { name: 'Cartes' }).click()
-    await expect(page.getByRole('list', { name: 'Conversations' })).toBeVisible()
+    const search = page.getByLabel('Rechercher une conversation')
+    const links = page.getByRole('list', { name: 'Conversations' }).getByRole('link')
+    await expect(links.first()).toBeVisible()
+    const total = await links.count() // other tests may have created conversations in the shared database
+    await search.fill('JÉR')
+    await expect(links).toHaveCount(1)
+    await expect(links.first()).toContainText('Jeremie')
+    await search.fill('zzzz')
+    await expect(page.getByText(/Aucune conversation ne correspond/)).toBeVisible()
+    await search.fill('')
+    await expect(links).toHaveCount(total)
   })
 
   test('creates a new conversation (bonus 1), persists it, and never duplicates it', async ({ page, request }) => {

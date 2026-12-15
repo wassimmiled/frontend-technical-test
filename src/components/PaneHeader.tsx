@@ -8,9 +8,10 @@ import styles from '../styles/Conversation.module.css'
  *
  * @param props.title - Page title (rendered as the h1).
  * @param props.titleRef - Optional ref; when given the title receives the focus.
+ * @param props.leading - Optional decorative element shown before the title (e.g. an avatar).
  * @param props.children - Extra content on the right.
  */
-export function PaneHeader({ title, titleRef, children }: { title: string; titleRef?: Ref<HTMLHeadingElement>; children?: ReactNode }) {
+export function PaneHeader({ title, titleRef, leading, children }: { title: string; titleRef?: Ref<HTMLHeadingElement>; leading?: ReactNode; children?: ReactNode }) {
   return (
     <header className={styles.header}>
       <div className={styles.headerMain}>
@@ -19,6 +20,7 @@ export function PaneHeader({ title, titleRef, children }: { title: string; title
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
         </Link>
+        {leading}
         <h1 className={styles.who} ref={titleRef} tabIndex={titleRef ? -1 : undefined}>{title}</h1>
       </div>
       {children}

@@ -5,9 +5,8 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.8rem 1rem;
-  background: #eee;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
-  font-weight: 700;
 }
 
 .headerMain {
@@ -19,24 +18,24 @@
 
 .back {
   display: none;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--target);
+  min-height: var(--target);
   place-items: center;
 }
 
 .who {
+  composes: truncate from global;
   margin: 0;
-  font-size: 1.05rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
 /* Focus is moved here on purpose when a conversation opens (screen readers announce it); no ring on a non-control. */
 .who:focus { outline: none; }
-.last { font-size: 0.8rem; text-align: right; }
+.last { font-size: 0.8rem; text-align: right; color: var(--muted); }
 
 .messages {
+  background: var(--bg);
   flex: 1;
   overflow-y: auto;
   display: flex;
@@ -55,6 +54,9 @@
 .day {
   align-self: center;
   margin: 0.5rem 0;
+  padding: 0.15rem 0.75rem;
+  border-radius: 999px;
+  background: var(--surface-2);
   font-size: 0.75rem;
   color: var(--muted);
 }
@@ -77,15 +79,16 @@
 .bubble {
   margin: 0;
   padding: 0.65rem 1rem;
-  border-radius: 20px;
-  background: var(--bubble-other);
+  border: 1px solid var(--border);
+  border-radius: 18px 18px 18px 6px;
+  background: var(--surface);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.35;
 }
 
-.mine .bubble { background: var(--bubble-me); color: #fff; }
-.failed .bubble { background: #fdecea; color: var(--danger); border: 1px solid var(--danger); }
+.mine .bubble { border-color: var(--brand); border-radius: 18px 18px 6px 18px; background: var(--brand); color: #fff; }
+.failed .bubble { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
 
 .failedActions {
   display: flex;
@@ -97,7 +100,7 @@
 }
 
 .linkBtn {
-  min-height: 44px;
+  min-height: var(--target);
   padding: 0 0.5rem;
   border: 0;
   background: none;
@@ -109,19 +112,18 @@
   position: sticky;
   bottom: 0.75rem;
   align-self: center;
-  min-height: 44px;
+  min-height: var(--target);
   padding: 0 1.1rem;
   border: 0;
   border-radius: 999px;
   background: var(--text);
-  color: #fff;
+  color: var(--surface);
   font-weight: 600;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 25%);
+  box-shadow: 0 4px var(--radius) rgb(0 0 0 / 25%);
 }
 
-/* Composer: one pill holding the emoji button, the field and the send button (as in the sketches). */
+/* Composer: one pill holding the field and the send button (as in the sketches). */
 .form {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
@@ -134,17 +136,17 @@
   align-items: flex-end;
   gap: 0.25rem;
   padding: 0.25rem;
-  border: 1px solid #767676;
+  border: 1px solid var(--field-border);
   border-radius: 28px;
   background: var(--surface);
 }
 
-.composer:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+.composer:focus-within { outline: 3px solid var(--brand-ink); outline-offset: 2px; }
 
 .input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--target);
   max-height: 140px;
   padding: 0.7rem 0.5rem;
   border: 0;
@@ -157,8 +159,8 @@
 
 .iconBtn {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: var(--target);
+  height: var(--target);
   display: grid;
   place-items: center;
   border: 0;
@@ -168,10 +170,11 @@
   line-height: 1;
 }
 
-.iconBtn:hover { background: var(--bg); }
-.send { background: var(--brand); color: #fff; }
-.send:hover { background: var(--brand-dark); }
-.send[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+.iconBtn:hover { background: var(--surface-2); }
+.send { background: var(--brand); color: #fff; transition: background 0.15s; }
+.send:hover { background: var(--brand-hover); }
+/* Nothing to send yet: a quiet grey button reads as "not ready", a faded orange one looks broken. */
+.send[aria-disabled='true'] { background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
 
 .hint,
 .counter { margin: 0; font-size: 0.75rem; color: var(--muted); }
@@ -196,7 +199,7 @@
   .headerMain { flex: 1 1 100%; }
   .last {
     flex: 1 1 100%;
-    padding-left: 44px;
+    padding-left: calc(var(--target) + 40px + 1.2rem); /* under the title: back button, avatar and two gaps */
     text-align: left;
     font-weight: 400;
   }

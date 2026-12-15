@@ -16,8 +16,8 @@
 
 .banner {
   flex: 0 0 auto;
-  background: #fff4e5;
-  color: #7a4100;
+  background: var(--warning-bg);
+  color: var(--warning-text);
   text-align: center;
   padding: 0.5rem 1rem;
   font-size: 0.9rem;

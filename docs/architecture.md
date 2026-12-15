@@ -3,11 +3,11 @@
 ```
 src/
   pages/            index, conversations/[id], new, _app, _document (lang, favicon, early-fetch script)
-  components/       Layout, ConversationList/Table, ConversationView, MessageThread, MessageForm, EmojiPicker, ...
+  components/       Layout, ConversationList, ConversationView, MessageThread, MessageForm, ...
   hooks/            useAsync (cache, dedupe, abort), useSendQueue, useMessagePolling, useThread*, useAnnouncer
   context/          ConversationsContext (the list is fetched once for the whole app)
   lib/              http.ts (transport), api.ts (endpoints + validation), errorMessages.ts, prefetch.ts
-  utils/            pure helpers: messages (sanitise/validate), format, pagination, rateLimiter, emojis, text
+  utils/            pure helpers: messages (sanitise/validate), format, rateLimiter, text
   server/           validation middleware for the mock API (+ its unit tests)
 e2e/                Playwright suite (runs against a hermetic stack, see scripts/with-servers.mjs)
 ```
@@ -31,7 +31,6 @@ The skeleton, the loading state and the real screen share geometry; the thread i
 ## Measured and rejected
 
 - Early fetch (kept): API calls start about twice as early (~95 -> ~45 ms locally) but Lighthouse LCP did not change, because it is bound by hydrating React. It stays because it is cheap and falls back safely, not because a gain was measured.
-- Lazy-loading the emoji picker with `next/dynamic`: +1 KB of loader, LCP unchanged.
 - React 19.1+: +11 KB gzip on every page, so React is pinned to the 19.0 patch line (Dependabot ignores its minor bumps).
 - Server rendering: it would bypass the browser-level failure tests (the API calls happen on the server) and needs real authentication to be worth it.
 - `json-server --watch`: its reload can overwrite a just-accepted write (1 loss in 16 burst runs, 0 in 50 without it).
@@ -42,4 +41,4 @@ The skeleton, the loading state and the real screen share geometry; the thread i
 
 ## Run with Docker
 
-`docker compose up --build` starts the mock API (:3005) and a production build of the app (:3000). To try it on a phone or tablet on the same network: `API_URL=http://<your-machine-ip>:3005 docker compose up --build`, then open `http://<your-machine-ip>:3000` (`WEB_PORT` changes the port if 3000 is taken). The API address is built into the bundle because the browser, not the container, calls it. The stack is plain HTTP, so HSTS and the https upgrade are off (`ALLOW_HTTP`, set at build time because the headers are fixed then). Data resets on `docker compose down`.
+`docker compose up --build` starts the mock API (:3005) and a production build of the app (:3000).  Data resets on `docker compose down`.
